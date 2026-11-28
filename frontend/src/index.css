@@ -44,6 +44,8 @@
   --brand-700: var(--cfg-primary, #234998);
 }
 
+/* Element defaults sit in @layer base so Tailwind classes on an element (text-white, rounded-full, no-underline...) win. */
+@layer base {
 * {
   box-sizing: border-box;
 }
@@ -91,15 +93,12 @@ code, .mono {
   font-family: var(--mono);
 }
 
-/* Trong @layer base để class Tailwind (no-underline, text-*) ghi đè được */
-@layer base {
-  a {
-    color: var(--brand-700);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  a:hover { color: var(--brand-900); }
+a {
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
+a:hover { color: var(--brand-900); }
 
 /* ---------- Form ---------- */
 input, select, textarea, button {
@@ -119,6 +118,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   box-shadow: inset 0 0 0 1px var(--brand-600);
 }
 input::placeholder { color: #94a3b8; }
+}
 
 /* ---------- Bảng ---------- */
 table.tbl {
