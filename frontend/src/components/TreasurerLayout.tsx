@@ -112,12 +112,6 @@ export default function TreasurerLayout() {
 
         <div className="border-t border-blue-100 px-4 py-3 text-xs text-gray-500">
           <div className="truncate text-sm font-medium text-gray-700">{me.full_name}</div>
-          <button
-            onClick={() => goToPortal("home")}
-            className="mt-2 w-full rounded-full bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800"
-          >
-            ← Back to Portal
-          </button>
           <div className="mt-2 flex gap-2">
             <Link to="/" className="rounded-full border border-blue-200 px-3 py-1 font-semibold text-blue-800 no-underline hover:bg-blue-50">
               My Page
@@ -137,14 +131,9 @@ export default function TreasurerLayout() {
             <span className="flex items-center gap-2 text-sm font-bold text-blue-950">
               <img src="/logo-blue.png" alt="USCC" className="h-7 w-auto" /> Treasurer
             </span>
-            <div className="flex gap-1.5">
-              <button onClick={() => goToPortal("home")} className="rounded-full border border-blue-300 bg-white px-3 py-1 text-xs font-bold text-blue-800">
-                ← Portal
-              </button>
-              <button onClick={logout} className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
-                Sign out
-              </button>
-            </div>
+            <button onClick={logout} className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
+              Sign out
+            </button>
           </div>
           <nav className="mt-2 flex gap-1 overflow-x-auto pb-1">
             {NAV.flatMap((g) => g.items).map((it) => (

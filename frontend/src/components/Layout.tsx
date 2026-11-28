@@ -33,12 +33,6 @@ export default function Layout({ children, wide = false }: { children: ReactNode
             <div className="flex items-center gap-3 text-sm">
               <span className="hidden font-medium text-blue-950 sm:inline">{me.full_name}</span>
               <button
-                onClick={() => goToPortal("home")}
-                className="rounded-full border border-blue-300 bg-white px-4 py-1.5 text-sm font-bold text-blue-800 transition-colors hover:bg-blue-50"
-              >
-                ← Back to Portal
-              </button>
-              <button
                 onClick={logout}
                 className="rounded-full bg-blue-700 px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-blue-800"
               >

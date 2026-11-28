@@ -113,7 +113,6 @@ class PortalSSOTests(TestCase):
         r = Client().get("/api/auth/config").json()
         self.assertIn("/login", r["login_url"])
         self.assertIn("/logout", r["logout_url"])
-        self.assertTrue(r["portal_url"].startswith("http"))
 
 
 class MemberInvoiceTests(TestCase):

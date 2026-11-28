@@ -53,8 +53,7 @@ def csrf(request):
 @api.get("/auth/config", auth=None)
 def auth_config(request):
     """Đăng nhập/đăng xuất nằm ở Portal CLB (dùng chung mọi app); frontend chuyển trình duyệt tới đây."""
-    return {"login_url": settings.PORTAL_LOGIN_URL, "logout_url": settings.PORTAL_LOGOUT_URL,
-            "portal_url": settings.PORTAL_PUBLIC_URL}
+    return {"login_url": settings.PORTAL_LOGIN_URL, "logout_url": settings.PORTAL_LOGOUT_URL}
 
 
 @api.get("/me")

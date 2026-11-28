@@ -185,8 +185,6 @@ PORTAL_SESSION_COOKIE = env("PORTAL_SESSION_COOKIE", default="uscc_session")
 PORTAL_LOGIN_URL = env("PORTAL_LOGIN_URL", default="http://accounts.localtest.me:3000/login")
 PORTAL_LOGOUT_URL = env("PORTAL_LOGOUT_URL", default="http://accounts.localtest.me:3000/logout")
 PORTAL_API_KEY = env("PORTAL_API_KEY", default="")
-# PORTAL_PUBLIC_URL: trang Portal cho nút "Back to Portal" (mặc định theo PORTAL_HOST).
-PORTAL_PUBLIC_URL = env("PORTAL_PUBLIC_URL", default=f"https://{PORTAL_HOST}" if PORTAL_HOST else "http://portal.localtest.me:3000")
 
 
 
