@@ -1,7 +1,7 @@
 # Quỹ CLB — Quản lý quỹ câu lạc bộ
 
 Web app quản lý quỹ CLB: thu hội phí theo kỳ, sinh mã QR chuyển khoản riêng cho
-từng thành viên, tự động đối soát tiền vào qua **Casso webhook**, ghi khoản chi,
+từng thành viên, tự động đối soát tiền vào qua **Pay2S webhook**, ghi khoản chi,
 duyệt thành viên mới và ghi nhật ký mọi thao tác.
 
 Giao diện tiếng Việt, thiết kế phẳng sắc cạnh (không bo góc, không gradient),
@@ -16,17 +16,22 @@ nhận khi tiền về.
 **Thủ quỹ** — bảng điều khiển thu/chi theo tháng; tạo/sửa/xóa kỳ thu (chọn cả
 hay từng thành viên); gửi nhắc email những người chưa đóng; xuất CSV; ghi nhận
 tiền mặt; xử lý giao dịch không khớp (gán tay/bỏ qua); lịch sử toàn bộ giao dịch
-có lọc + tìm kiếm; khoản chi và tiền chuyển đi; quản lý thành viên (vai trò,
-khóa/mở, xem mã chuyển khoản); duyệt đơn đăng ký; nhật ký thao tác.
+có lọc + tìm kiếm; khoản chi và tiền chuyển đi; thành viên (đồng bộ từ Portal,
+khóa/mở, xem mã chuyển khoản); nhật ký thao tác.
 
-**Tự động** — webhook Casso (chữ ký HMAC-SHA512) tự khớp tiền vào theo mã
-chuyển khoản; chống trùng giao dịch; email xác nhận; chống spam yêu cầu đăng nhập.
+**Đăng nhập** — dùng chung tài khoản Portal CLB (không có đăng nhập/đăng ký riêng).
+Backend chuyển cookie `uscc_session` sang `GET /api/v1/session` của Portal; email
+chưa có thì tự tạo thành viên. Thủ quỹ = tài khoản có quyền `fund:manage` (hoặc
+Root Admin) trong Portal. Cấu hình: các biến `PORTAL_*` trong `.env.example`.
+
+**Tự động** — webhook Pay2S (xác thực Bearer token) tự khớp tiền vào theo mã
+chuyển khoản; chống trùng giao dịch; email xác nhận.
 
 ## Chạy thử trong 5 phút (dev)
 
 ```bash
 docker compose up -d                                  # db + backend + mailpit
-cd frontend && npm install && npm run dev             # web tại :5173
+cd frontend && npm install && npm run dev             # mở http://quy.localtest.me:5173 (Portal chạy ở :3000)
 # hộp thư test: http://localhost:8025
 ```
 
@@ -35,7 +40,7 @@ Deploy production (VPS/Docker): xem **[DEPLOY.md](DEPLOY.md)**.
 ## Kiểm thử
 
 ```bash
-docker compose run --rm --no-deps backend python manage.py test apps   # 29 test
+docker compose run --rm --no-deps backend python manage.py test apps   # 34 test
 cd frontend && npm run build                                            # build + typecheck
 ```
 

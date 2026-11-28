@@ -30,3 +30,11 @@ export const post = <T = any>(path: string, data?: unknown) =>
 
 // Gọi một lần khi app khởi động để Django đặt cookie csrftoken
 export const initCsrf = () => api("/csrf");
+/** Đăng nhập/đăng xuất nằm ở Portal CLB (một tài khoản cho mọi app của CLB). */
+export async function goToPortal(which: "login" | "logout") {
+  const cfg = await api<{ login_url: string; logout_url: string }>("/auth/config");
+  window.location.href =
+    which === "login"
+      ? `${cfg.login_url}?redirect=${encodeURIComponent(window.location.origin + "/")}`
+      : cfg.logout_url;
+}

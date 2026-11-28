@@ -1,65 +1,129 @@
-"""Test cho toàn bộ API chính: đăng nhập magic link, kỳ thu, giao dịch,
-Casso webhook và các endpoint mới (members, expenses, audit, history, remind)."""
-import hashlib
-import hmac
+"""Test cho toàn bộ API chính: đăng nhập qua Portal, kỳ thu, giao dịch,
+Pay2S webhook và các endpoint mới (members, expenses, audit, history, remind)."""
 import json
-import re
-import time as time_mod
 from datetime import date, timedelta
+from unittest import mock
 
 from django.core import mail
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from apps.accounts.models import RegistrationRequest, User
+from apps.accounts import portal_sso
+from apps.accounts.models import User
 from apps.funds.models import AuditLog, Expense, FeePeriod, Invoice
 from apps.payments.models import BankOutflow, BankTransaction
 from apps.payments.services import record_transaction
 
+_REAL_FETCH = portal_sso.fetch_identity  # lấy trước khi setUpModule thay bằng bản giả
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class AuthFlowTests(TestCase):
+
+def _fake_fetch_identity(cookie):
+    """Cookie "test-<pk>" = đã đăng nhập Portal là user đó; thủ quỹ = có quyền fund:manage."""
+    if not cookie.startswith("test-"):
+        return None
+    user = User.objects.filter(pk=int(cookie[5:])).first()
+    if not user:
+        return None
+    perms = ["fund:manage"] if user.role == User.Role.TREASURER else []
+    return {"authenticated": True, "email": user.email, "name": user.full_name,
+            "isRootAdmin": False, "permissions": perms}
+
+
+def portal_login(client, user):
+    """Thay cho force_login: trình duyệt mang cookie phiên Portal, middleware hỏi Portal (giả)."""
+    client.cookies["uscc_session"] = f"test-{user.pk}"
+
+
+_patcher = mock.patch("apps.accounts.portal_sso.fetch_identity", _fake_fetch_identity)
+
+
+def setUpModule():
+    _patcher.start()
+
+
+def tearDownModule():
+    _patcher.stop()
+
+
+class PortalSSOTests(TestCase):
+    """Middleware và fetch_identity thật, chỉ giả phần gọi HTTP sang Portal."""
+
     def setUp(self):
+        cache.clear()
         self.c = Client()
-        self.member = User.objects.create_user("member@x.vn", full_name="Nguyen Van A")
-        self.treasurer = User.objects.create_user("thuquy@x.vn", full_name="Tran Thu Quy", role="treasurer")
+        self.c.cookies["uscc_session"] = "signed-cookie-value"
+        real = mock.patch("apps.accounts.portal_sso.fetch_identity", _REAL_FETCH)
+        real.start()
+        self.addCleanup(real.stop)
 
-    def post_json(self, path, body):
-        return self.c.post(path, data=json.dumps(body), content_type="application/json")
+    def portal_says(self, status, body=None):
+        return mock.patch("apps.accounts.portal_sso._get_json", return_value=(status, body))
 
-    def test_magic_link_login_member(self):
-        r = self.post_json("/api/auth/request", {"email": "member@x.vn", "portal": "member"})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(len(mail.outbox), 1)
-        code = re.search(r"mã: (\d{6})", mail.outbox[0].body).group(1)
-        r2 = self.post_json("/api/auth/verify-code", {"email": "member@x.vn", "code": code, "portal": "member"})
-        self.assertEqual(r2.status_code, 200, r2.content)
-        r3 = self.c.get("/api/me")
-        self.assertEqual(r3.json()["email"], "member@x.vn")
+    def ident(self, email, name, perms=(), root=False):
+        return {"authenticated": True, "email": email, "name": name, "isRootAdmin": root, "permissions": list(perms)}
 
-    def test_member_cannot_use_treasurer_portal(self):
-        self.post_json("/api/auth/request", {"email": "member@x.vn", "portal": "treasurer"})
-        self.assertEqual(len(mail.outbox), 0)  # không gửi thư cho người thiếu quyền
+    def test_no_cookie_is_401(self):
+        self.assertEqual(Client().get("/api/me").status_code, 401)
 
-    def test_treasurer_portal_ok(self):
-        self.post_json("/api/auth/request", {"email": "thuquy@x.vn", "portal": "treasurer"})
-        self.assertEqual(len(mail.outbox), 1)
-        code = re.search(r"mã: (\d{6})", mail.outbox[0].body).group(1)
-        r = self.post_json("/api/auth/verify-code", {"email": "thuquy@x.vn", "code": code, "portal": "treasurer"})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["next"], "/thu-quy")
+    def test_first_visit_creates_member_from_portal(self):
+        with self.portal_says(200, self.ident("New@X.vn", "Pham Moi")) as call:
+            r = self.c.get("/api/me")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["email"], "new@x.vn")
+        self.assertEqual(r.json()["role"], "member")
+        # Cookie của trình duyệt được chuyển nguyên sang Portal
+        self.assertEqual(call.call_args.args[1]["Cookie"], "uscc_session=signed-cookie-value")
 
-    def test_wrong_code_rejected(self):
-        self.post_json("/api/auth/request", {"email": "member@x.vn", "portal": "member"})
-        r = self.post_json("/api/auth/verify-code", {"email": "member@x.vn", "code": "000000", "portal": "member"})
-        self.assertEqual(r.status_code, 400)
+    def test_treasurer_comes_from_portal_permission_and_can_be_taken_back(self):
+        u = User.objects.create_user("tq@x.vn", full_name="Thu Quy")
+        with self.portal_says(200, self.ident("tq@x.vn", "Thu Quy", ["fund:manage"])):
+            self.assertEqual(self.c.get("/api/treasurer/overview").status_code, 200)
+        u.refresh_from_db()
+        self.assertEqual(u.role, "treasurer")
+        cache.clear()
+        with self.portal_says(200, self.ident("tq@x.vn", "Thu Quy")):
+            self.assertEqual(self.c.get("/api/treasurer/overview").status_code, 401)
+        u.refresh_from_db()
+        self.assertEqual(u.role, "member")
 
+    def test_root_admin_is_treasurer(self):
+        with self.portal_says(200, self.ident("root@x.vn", "Root", root=True)):
+            self.assertEqual(self.c.get("/api/treasurer/overview").status_code, 200)
+
+    def test_signed_out_or_portal_down_is_401(self):
+        with self.portal_says(401, {"authenticated": False}):
+            self.assertEqual(self.c.get("/api/me").status_code, 401)
+        cache.clear()
+        with mock.patch("apps.accounts.portal_sso._get_json", side_effect=OSError("down")):
+            self.assertEqual(self.c.get("/api/me").status_code, 401)
+
+    def test_locked_in_quy_is_401(self):
+        User.objects.create_user("locked@x.vn", full_name="Bi Khoa", is_active=False)
+        with self.portal_says(200, self.ident("locked@x.vn", "Bi Khoa")):
+            self.assertEqual(self.c.get("/api/me").status_code, 401)
+
+    def test_identity_is_cached_briefly(self):
+        with self.portal_says(200, self.ident("c@x.vn", "C")) as call:
+            self.c.get("/api/me")
+            self.c.get("/api/me")
+        self.assertEqual(call.call_count, 1)
+
+    def test_auth_config_points_to_portal(self):
+        r = Client().get("/api/auth/config").json()
+        self.assertIn("/login", r["login_url"])
+        self.assertIn("/logout", r["logout_url"])
+
+
+class MemberInvoiceTests(TestCase):
     def test_my_invoices_hide_qr_when_paid(self):
+        member = User.objects.create_user("member@x.vn", full_name="Nguyen Van A")
         p = FeePeriod.objects.create(name="T10", amount=50_000, due_date=date.today())
-        Invoice.objects.create(member=self.member, period=p, amount=50_000,
+        Invoice.objects.create(member=member, period=p, amount=50_000,
                                status=Invoice.Status.PAID, paid_at=timezone.now())
-        self.c.force_login(self.member)
-        data = self.c.get("/api/me/invoices").json()
+        c = Client()
+        portal_login(c, member)
+        data = c.get("/api/me/invoices").json()
         self.assertIsNone(data["invoices"][0]["qr_payload"])
         self.assertIn("account_no", data["bank"])
 
@@ -69,7 +133,7 @@ class TreasurerBase(TestCase):
         self.treasurer = User.objects.create_user("thuquy@x.vn", full_name="Tran Thu Quy", role="treasurer")
         self.member = User.objects.create_user("member@x.vn", full_name="Nguyen Van A")
         self.c = Client()
-        self.c.force_login(self.treasurer)
+        portal_login(self.c, self.treasurer)
 
     def post_json(self, path, body):
         return self.c.post(path, data=json.dumps(body), content_type="application/json")
@@ -90,7 +154,7 @@ class OverviewTests(TreasurerBase):
 
     def test_overview_forbidden_for_member(self):
         c2 = Client()
-        c2.force_login(self.member)
+        portal_login(c2, self.member)
         self.assertEqual(c2.get("/api/treasurer/overview").status_code, 401)
 
 
@@ -102,10 +166,11 @@ class MembersTests(TreasurerBase):
         self.assertEqual(m["role"], "member")
         self.assertTrue(m["is_active"])
 
-    def test_change_role_and_lock(self):
-        self.post_json(f"/api/treasurer/members/{self.member.pk}/update", {"role": "treasurer"})
+    def test_role_is_managed_in_portal_and_lock_stays_here(self):
+        r = self.post_json(f"/api/treasurer/members/{self.member.pk}/update", {"role": "treasurer"})
+        self.assertEqual(r.status_code, 400)
         self.member.refresh_from_db()
-        self.assertEqual(self.member.role, "treasurer")
+        self.assertEqual(self.member.role, "member")
 
         self.post_json(f"/api/treasurer/members/{self.member.pk}/update", {"is_active": False})
         self.member.refresh_from_db()
@@ -116,8 +181,24 @@ class MembersTests(TreasurerBase):
         self.assertEqual(r.status_code, 400)
 
     def test_audit_logged(self):
-        self.post_json(f"/api/treasurer/members/{self.member.pk}/update", {"role": "treasurer"})
+        self.post_json(f"/api/treasurer/members/{self.member.pk}/update", {"is_active": False})
         self.assertTrue(AuditLog.objects.filter(action="member.update").exists())
+
+    def test_sync_roster_from_portal(self):
+        roster = [{"email": "Moi@X.vn", "name": "Pham Moi"}, {"email": "member@x.vn", "name": "Nguyen Van A2"},
+                  {"email": "", "name": "Khong email"}]
+        with mock.patch("apps.api.extra.fetch_portal_roster", return_value=roster):
+            r = self.post_json("/api/treasurer/members/sync", {})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json(), {"created": 1, "updated": 1, "total": 3})
+        self.assertEqual(User.objects.get(email="moi@x.vn").role, "member")
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.full_name, "Nguyen Van A2")
+        self.assertTrue(AuditLog.objects.filter(action="member.sync").exists())
+
+    def test_sync_reports_portal_failure(self):
+        with mock.patch("apps.api.extra.fetch_portal_roster", side_effect=RuntimeError("401")):
+            self.assertEqual(self.post_json("/api/treasurer/members/sync", {}).status_code, 502)
 
 
 class PeriodTests(TreasurerBase):
@@ -199,19 +280,19 @@ class TransactionTests(TreasurerBase):
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_auto_match_by_transfer_code(self):
         tx, created = record_transaction(
-            dedupe_key="casso-1", amount=50_000,
+            dedupe_key="pay2s-1", amount=50_000,
             content=f"chuyen tien {self.member.transfer_code} cho quy",
-            occurred_at=timezone.now(), source=BankTransaction.Source.CASSO)
+            occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
         self.assertTrue(created)
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, Invoice.Status.PAID)
         self.assertEqual(tx.status, BankTransaction.Status.MATCHED)
 
     def test_dedupe_same_key(self):
-        t1, c1 = record_transaction(dedupe_key="casso-9", amount=1_000, content="QUYABC123",
-                                    occurred_at=timezone.now(), source=BankTransaction.Source.CASSO)
-        t2, c2 = record_transaction(dedupe_key="casso-9", amount=1_000, content="QUYABC123",
-                                    occurred_at=timezone.now(), source=BankTransaction.Source.CASSO)
+        t1, c1 = record_transaction(dedupe_key="pay2s-9", amount=1_000, content="QUYABC123",
+                                    occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
+        t2, c2 = record_transaction(dedupe_key="pay2s-9", amount=1_000, content="QUYABC123",
+                                    occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
         self.assertTrue(c1)
         self.assertFalse(c2)
         self.assertEqual(t1.pk, t2.pk)
@@ -248,79 +329,54 @@ class TransactionTests(TreasurerBase):
         self.assertEqual(self.invoice.status, Invoice.Status.PAID)
 
 
-@override_settings(CASSO_SECURE_KEY="test-key-123", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class CassoWebhookTests(TestCase):
+@override_settings(PAY2S_WEBHOOK_TOKEN="test-key-123", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class Pay2sWebhookTests(TestCase):
     def setUp(self):
         self.c = Client()
 
-    def _payload(self, amount=50_000, tx_id=1, content="nap tien"):
-        return {"error": 0, "data": {
-            "id": tx_id, "reference": f"REF{tx_id}", "description": content, "amount": amount,
-            "runningBalance": 0,
-            "transactionDateTime": timezone.localtime().strftime("%Y-%m-%d %H:%M:%S"),
-            "counterAccountName": "Nguyen Chuyen",
-        }}
+    def _payload(self, amount=50_000, tx_id=1, content="nap tien", kind="IN"):
+        return {"transactions": [{
+            "id": tx_id, "gateway": "ACB",
+            "transactionDate": timezone.localtime().strftime("%Y-%m-%d %H:%M:%S"),
+            "transactionNumber": f"REF{tx_id}", "accountNumber": "000",
+            "content": content, "transferType": kind, "transferAmount": amount,
+            "checksum": "x",
+        }]}
 
-    def _sign(self, payload, key="test-key-123"):
-        def sort_keys(o):
-            return {k: sort_keys(o[k]) for k in sorted(o)} if isinstance(o, dict) else o
-        t = int(time_mod.time() * 1000)
-        body = json.dumps(sort_keys(payload), separators=(",", ":"))
-        sig = hmac.new(key.encode(), f"{t}.{body}".encode(), hashlib.sha512).hexdigest()
-        return f"t={t},v1={sig}"
-
-    def _post(self, payload, sig):
-        return self.c.post("/api/webhooks/casso", data=json.dumps(payload),
+    def _post(self, payload, token="test-key-123"):
+        return self.c.post("/api/webhooks/pay2s", data=json.dumps(payload),
                            content_type="application/json",
-                           HTTP_X_CASSO_SIGNATURE=sig)
+                           HTTP_AUTHORIZATION=f"Bearer {token}")
 
-    def test_valid_signature_creates_tx(self):
-        p = self._payload(tx_id=777)
-        r = self._post(p, self._sign(p))
+    def test_valid_token_creates_tx(self):
+        r = self._post(self._payload(tx_id=777))
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertTrue(BankTransaction.objects.filter(dedupe_key="casso-777").exists())
+        self.assertEqual(r.json(), {"success": True})
+        tx = BankTransaction.objects.get(dedupe_key="pay2s-777")
+        self.assertEqual(tx.source, BankTransaction.Source.PAY2S)
 
-    def test_invalid_signature_401(self):
-        p = self._payload(tx_id=778)
-        r = self._post(p, self._sign(p, key="sai-key"))
+    def test_invalid_token_401(self):
+        r = self._post(self._payload(tx_id=778), token="sai-key")
         self.assertEqual(r.status_code, 401)
-        self.assertFalse(BankTransaction.objects.filter(dedupe_key="casso-778").exists())
+        self.assertFalse(BankTransaction.objects.filter(dedupe_key="pay2s-778").exists())
 
-    def test_negative_amount_becomes_outflow(self):
-        p = self._payload(amount=-200_000, tx_id=779)
-        r = self._post(p, self._sign(p))
+    def test_missing_transactions_400(self):
+        r = self._post({"data": {}})
+        self.assertEqual(r.status_code, 400)
+
+    def test_out_becomes_outflow(self):
+        r = self._post(self._payload(amount=200_000, tx_id=779, kind="OUT"))
         self.assertEqual(r.status_code, 200)
-        o = BankOutflow.objects.get(dedupe_key="casso-779")
+        o = BankOutflow.objects.get(dedupe_key="pay2s-779")
         self.assertEqual(o.amount, 200_000)
-        self.assertEqual(o.counterparty, "Nguyen Chuyen")
+        self.assertFalse(BankTransaction.objects.filter(dedupe_key="pay2s-779").exists())
 
     def test_duplicate_webhook_idempotent(self):
         p = self._payload(tx_id=780)
-        self._post(p, self._sign(p))
-        r2 = self._post(p, self._sign(p))
+        self._post(p)
+        r2 = self._post(p)
         self.assertEqual(r2.status_code, 200)
-        self.assertEqual(BankTransaction.objects.filter(dedupe_key="casso-780").count(), 1)
-
-
-class RegistrationTests(TreasurerBase):
-    def test_register_approve_flow(self):
-        r = self.c.post("/api/auth/register", data=json.dumps(
-            {"email": "new@x.vn", "full_name": "  Pham   Moi ", "note": "hello"}),
-            content_type="application/json")
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(RegistrationRequest.objects.count(), 1)
-
-        rid = RegistrationRequest.objects.first().pk
-        r2 = self.post_json(f"/api/treasurer/registrations/{rid}/approve", {})
-        self.assertEqual(r2.status_code, 200, r2.content)
-        u = User.objects.get(email="new@x.vn")
-        self.assertEqual(u.full_name, "Pham Moi")  # đã chuẩn hóa khoảng trắng
-
-    def test_reject(self):
-        RegistrationRequest.objects.create(email="x@x.vn", full_name="X")
-        rid = RegistrationRequest.objects.first().pk
-        self.post_json(f"/api/treasurer/registrations/{rid}/reject", {})
-        self.assertEqual(RegistrationRequest.objects.get(pk=rid).status, "rejected")
+        self.assertEqual(BankTransaction.objects.filter(dedupe_key="pay2s-780").count(), 1)
 
 
 class AuditListTests(TreasurerBase):

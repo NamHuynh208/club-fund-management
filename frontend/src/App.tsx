@@ -1,7 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Login from "./pages/Login";
-import Verify from "./pages/Verify";
-import Register from "./pages/Register";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 import { Guard } from "./components/Layout";
@@ -14,7 +12,6 @@ import History from "./pages/treasurer/History";
 import Expenses from "./pages/treasurer/Expenses";
 import Outflows from "./pages/treasurer/Outflows";
 import Members from "./pages/treasurer/Members";
-import Registrations from "./pages/treasurer/Registrations";
 import Audit from "./pages/treasurer/Audit";
 
 export default function App() {
@@ -22,8 +19,6 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/auth/verify" element={<Verify />} />
-        <Route path="/register" element={<Register />} />
 
         <Route
           path="/"
@@ -43,7 +38,6 @@ export default function App() {
           <Route path="/thu-quy/chi-tieu" element={<Expenses />} />
           <Route path="/thu-quy/chuyen-di" element={<Outflows />} />
           <Route path="/thu-quy/thanh-vien" element={<Members />} />
-          <Route path="/thu-quy/dang-ky" element={<Registrations />} />
           <Route path="/thu-quy/nhat-ky" element={<Audit />} />
         </Route>
 

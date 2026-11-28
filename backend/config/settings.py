@@ -57,6 +57,7 @@ MIDDLEWARE = [
 "django.middleware.common.CommonMiddleware",
 "django.middleware.csrf.CsrfViewMiddleware",
 "django.contrib.auth.middleware.AuthenticationMiddleware",
+"apps.accounts.portal_sso.PortalSSOMiddleware",  # /api/: người dùng theo phiên Portal
 "django.contrib.messages.middleware.MessageMiddleware",
 "django.middleware.clickjacking.XFrameOptionsMiddleware",
 
@@ -172,6 +173,19 @@ MAGIC_LINK_TTL_MINUTES = env.int(
 default=15,
 )
 
+# --- Đăng nhập chung qua Portal CLB (apps/accounts/portal_sso.py) ---
+# PORTAL_URL: địa chỉ backend gọi Portal (mạng nội bộ Docker, vd http://portal:3000).
+# PORTAL_HOST: Host gửi kèm để Portal nhận đúng subdomain (vd portal.hcmuschess.edu.vn);
+#   để trống nếu PORTAL_URL đã là tên miền thật.
+# PORTAL_LOGIN_URL / PORTAL_LOGOUT_URL: trang đăng nhập/đăng xuất chung, trình duyệt được chuyển tới.
+# PORTAL_API_KEY: khóa riêng của Quỹ (= PORTAL_FUND_APP_API_KEY bên Portal) để đồng bộ danh sách thành viên.
+PORTAL_URL = env("PORTAL_URL", default="http://127.0.0.1:3000")
+PORTAL_HOST = env("PORTAL_HOST", default="")
+PORTAL_SESSION_COOKIE = env("PORTAL_SESSION_COOKIE", default="uscc_session")
+PORTAL_LOGIN_URL = env("PORTAL_LOGIN_URL", default="http://accounts.localtest.me:3000/login")
+PORTAL_LOGOUT_URL = env("PORTAL_LOGOUT_URL", default="http://accounts.localtest.me:3000/logout")
+PORTAL_API_KEY = env("PORTAL_API_KEY", default="")
+
 
 
 BANK_BIN = env(
@@ -250,4 +264,4 @@ EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
 EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="quy@localhost")
 
-CASSO_SECURE_KEY = env("CASSO_SECURE_KEY", default="")
+PAY2S_WEBHOOK_TOKEN = env("PAY2S_WEBHOOK_TOKEN", default="")

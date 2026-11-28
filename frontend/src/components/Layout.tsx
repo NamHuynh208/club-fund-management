@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate } from "react-router-dom";
-import { api, post } from "../lib/api";
+import { api, goToPortal } from "../lib/api";
 import { getConfig } from "../lib/config";
 import { Spinner } from "./ui";
 
@@ -15,9 +15,8 @@ export default function Layout({ children, wide = false }: { children: ReactNode
   });
 
   async function logout() {
-    await post("/auth/logout");
     qc.clear();
-    window.location.href = "/login";
+    await goToPortal("logout");
   }
 
   return (
