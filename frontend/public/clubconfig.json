@@ -1,9 +1,9 @@
 {
-  "name": "Quỹ CLB Cờ vua HCMUS",
+  "name": "HCMUS Chess Club Fund",
   "primaryColor": "#234998",
   "texts": {
-    "loginTitle": "Đăng nhập",
-    "loginHint": "Nhập email đã đăng ký với CLB",
-    "paidMessage": "Cảm ơn bạn đã đóng quỹ!"
+    "loginTitle": "Sign in",
+    "loginHint": "Enter the email you registered with the club",
+    "paidMessage": "Thank you for paying your dues!"
   }
 }

@@ -117,9 +117,9 @@ def new_period(request, data: PeriodIn):
     if data.member_ids is not None:
         ids = list(set(data.member_ids))
         if not ids:
-            raise HttpError(400, "Chưa chọn thành viên nào")
+            raise HttpError(400, "No members selected")
         if User.objects.filter(is_active=True, pk__in=ids).count() != len(ids):
-            raise HttpError(400, "Có thành viên không hợp lệ")
+            raise HttpError(400, "Some members are invalid")
     p = create_period(data.name.strip(), data.amount, data.due_date, ids)
     audit(request.user, "period.create",
           f"period={p.pk} members={'all' if ids is None else len(ids)}")
@@ -144,9 +144,9 @@ def cash(request, invoice_id: int):
         inv = get_object_or_404(Invoice.objects.select_for_update(),
                                 pk=invoice_id, status=Invoice.Status.PENDING)
         tx = BankTransaction.objects.create(
-            dedupe_key=f"cash-{inv.pk}", amount=inv.amount, content="Tiền mặt",
+            dedupe_key=f"cash-{inv.pk}", amount=inv.amount, content="Cash",
             occurred_at=timezone.now(), source=BankTransaction.Source.MANUAL)
-        pay.mark_paid(inv, tx, actor=request.user, note="Tiền mặt")
+        pay.mark_paid(inv, tx, actor=request.user, note="Cash")
     return {"ok": True}
 
 
@@ -172,8 +172,8 @@ def assign(request, tx_id: int, data: AssignIn):
         inv = get_object_or_404(Invoice.objects.select_for_update(),
                                 pk=data.invoice_id, status=Invoice.Status.PENDING)
         if tx.amount < inv.amount:
-            raise HttpError(400, "Giao dịch ít hơn số tiền hóa đơn, hãy xử lý thiếu tiền trước.")
-        note = "Thừa tiền, cần hoàn/ghi nhận" if tx.amount > inv.amount else ""
+            raise HttpError(400, "The transaction is less than the invoice amount; resolve the shortfall first.")
+        note = "Overpaid: refund or record the difference" if tx.amount > inv.amount else ""
         pay.mark_paid(inv, tx, actor=request.user, note=note)
     return {"ok": True}
 
@@ -216,19 +216,19 @@ def remind_period(request, period_id: int):
 
     from django.core.cache import cache
     if cache.get(f"remind:{p.pk}"):
-        raise HttpError(429, "Vừa gửi nhắc cho kỳ này, hãy thử lại sau ít phút.")
+        raise HttpError(429, "Reminders for this period were just sent; try again in a few minutes.")
     cache.set(f"remind:{p.pk}", 1, 600)
 
     sent = 0
     for inv in pending:
         try:
             send_mail(
-                f"Nhắc đóng quỹ: {p.name}",
-                f"Chào {inv.member.full_name},\n\n"
-                f"Bạn còn khoản {inv.amount:,} đ cho \"{p.name}\", hạn "
+                f"Dues reminder: {p.name}",
+                f"Hi {inv.member.full_name},\n\n"
+                f"You still owe {inv.amount:,} VND for \"{p.name}\", due "
                 f"{p.due_date.strftime('%d/%m/%Y')}.\n"
-                f"Đăng nhập tại {settings.FRONTEND_URL} để lấy mã QR chuyển khoản.\n\n"
-                "Cảm ơn bạn!",
+                f"Sign in at {settings.FRONTEND_URL} to get the transfer QR code.\n\n"
+                "Thank you!",
                 None, [inv.member.email],
             )
             sent += 1

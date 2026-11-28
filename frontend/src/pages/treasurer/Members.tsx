@@ -48,17 +48,17 @@ export default function Members() {
   return (
     <div>
       <PageHeader
-        title="Thành viên"
-        sub="Danh sách lấy từ Portal CLB (nhiệm kỳ hiện tại). Vai trò thủ quỹ cấp trong Portal bằng quyền fund:manage."
+        title="Members"
+        sub="Synced from the club Portal (current term). The treasurer role is granted in the Portal with the fund:manage permission."
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
-          {sync.isPending ? "Đang đồng bộ…" : "Đồng bộ thành viên từ Portal"}
+          {sync.isPending ? "Syncing…" : "Sync members from Portal"}
         </Button>
         {sync.data && (
           <span className="text-sm text-[var(--muted)]">
-            Thêm {sync.data.created}, cập nhật {sync.data.updated} / {sync.data.total} người.
+            Added {sync.data.created}, updated {sync.data.updated} of {sync.data.total}.
           </span>
         )}
       </div>
@@ -67,7 +67,7 @@ export default function Members() {
 
       <div className="mb-4">
         <Input
-          placeholder="Tìm theo tên hoặc email…"
+          placeholder="Search by name or email…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="max-w-md"
@@ -77,19 +77,19 @@ export default function Members() {
       {isLoading ? (
         <Spinner />
       ) : members.length === 0 ? (
-        <Empty>Không có thành viên nào khớp tìm kiếm.</Empty>
+        <Empty>No members match the search.</Empty>
       ) : (
         <Card>
           <div className="overflow-x-auto">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Thành viên</th>
-                  <th>Mã chuyển khoản</th>
-                  <th className="text-right">Đã đóng</th>
-                  <th className="text-center">Chưa đóng</th>
-                  <th>Vai trò</th>
-                  <th className="text-right">Trạng thái</th>
+                  <th>Member</th>
+                  <th>Transfer code</th>
+                  <th className="text-right">Paid</th>
+                  <th className="text-center">Unpaid</th>
+                  <th>Role</th>
+                  <th className="text-right">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,7 +116,7 @@ export default function Members() {
                       )}
                     </td>
                     <td>
-                      {m.role === "treasurer" ? <Badge tone="ok">Thủ quỹ</Badge> : "Thành viên"}
+                      {m.role === "treasurer" ? <Badge tone="ok">Treasurer</Badge> : "Member"}
                     </td>
                     <td className="text-right">
                       <button
@@ -124,7 +124,7 @@ export default function Members() {
                         disabled={update.isPending}
                         onClick={() => update.mutate({ id: m.id, is_active: !m.is_active })}
                       >
-                        {m.is_active ? "Đang hoạt động — khóa" : "Đã khóa — mở lại"}
+                        {m.is_active ? "Active — lock" : "Locked — unlock"}
                       </button>
                     </td>
                   </tr>
@@ -133,7 +133,7 @@ export default function Members() {
             </table>
           </div>
           <p className="border-t border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]">
-            Khóa = người đó vẫn đăng nhập Portal nhưng không vào được Quỹ, và không nằm trong "tất cả thành viên" khi tạo kỳ thu mới.
+            Locked = they can still sign in to the Portal but not to the Fund, and are left out of "all members" when a new period is created.
           </p>
         </Card>
       )}

@@ -52,32 +52,32 @@ export default function Periods() {
 
   return (
     <div>
-      <PageHeader title="Kỳ thu" sub="Tạo đợt thu quỹ và theo dõi tiến độ từng kỳ." />
+      <PageHeader title="Periods" sub="Create collection periods and track their progress." />
 
       <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
         <Card>
-          <CardHeader title="Tạo kỳ thu mới" sub="Hệ thống sinh hóa đơn cho từng thành viên được chọn." />
+          <CardHeader title="New period" sub="An invoice is created for each selected member." />
           <form
             className="space-y-4 px-5 py-5"
             onSubmit={(e) => {
               e.preventDefault();
               setErr("");
               if (mode === "some" && selected.length === 0) {
-                setErr("Hãy chọn ít nhất một thành viên");
+                setErr("Select at least one member");
                 return;
               }
               create.mutate();
             }}
           >
-            <Field label="Tên kỳ thu">
+            <Field label="Period name">
               <Input
                 required
-                placeholder="Ví dụ: Quỹ tháng 11"
+                placeholder="e.g. November dues"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </Field>
-            <Field label="Số tiền mỗi người (VND)">
+            <Field label="Amount per person (VND)">
               <Input
                 required
                 type="number"
@@ -89,7 +89,7 @@ export default function Periods() {
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
               />
             </Field>
-            <Field label="Hạn đóng">
+            <Field label="Due date">
               <Input
                 required
                 type="date"
@@ -99,7 +99,7 @@ export default function Periods() {
             </Field>
 
             <fieldset className="border border-[var(--border)] px-3 pb-3 pt-4">
-              <legend className="label-caps px-1">Áp dụng cho</legend>
+              <legend className="label-caps px-1">Applies to</legend>
               <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
                 <input
                   type="radio"
@@ -108,7 +108,7 @@ export default function Periods() {
                   onChange={() => setMode("all")}
                   className="w-auto"
                 />
-                Tất cả thành viên đang hoạt động ({members.length} người)
+                All active members ({members.length})
               </label>
               <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
                 <input
@@ -118,7 +118,7 @@ export default function Periods() {
                   onChange={() => setMode("some")}
                   className="w-auto"
                 />
-                Chọn từng thành viên
+                Choose members
               </label>
               {mode === "some" && (
                 <div className="pt-3">
@@ -129,7 +129,7 @@ export default function Periods() {
 
             <ErrorText>{err || create.error?.message}</ErrorText>
             <Button type="submit" disabled={create.isPending} className="w-full">
-              {create.isPending ? "Đang tạo…" : `Tạo kỳ thu${mode === "all" ? "" : ` cho ${selected.length} người`}`}
+              {create.isPending ? "Creating…" : `Create period${mode === "all" ? "" : ` for ${selected.length}`}`}
             </Button>
           </form>
         </Card>
@@ -138,17 +138,17 @@ export default function Periods() {
           {isLoading ? (
             <Spinner />
           ) : periods.length === 0 ? (
-            <Empty>Chưa có kỳ thu nào. Tạo kỳ thu đầu tiên ở biểu mẫu bên trái.</Empty>
+            <Empty>No periods yet. Create the first one with the form on the left.</Empty>
           ) : (
             <Card>
               <table className="tbl">
                 <thead>
                   <tr>
-                    <th>Kỳ thu</th>
-                    <th>Hạn</th>
-                    <th className="text-right">Mỗi người</th>
-                    <th className="text-center">Đã đóng</th>
-                    <th className="text-right">Tiến độ</th>
+                    <th>Period</th>
+                    <th>Due</th>
+                    <th className="text-right">Per person</th>
+                    <th className="text-center">Paid</th>
+                    <th className="text-right">Progress</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -161,7 +161,7 @@ export default function Periods() {
                             {p.name}
                           </Link>
                         </td>
-                        <td className="num whitespace-nowrap">{new Date(p.due_date).toLocaleDateString("vi-VN")}</td>
+                        <td className="num whitespace-nowrap">{new Date(p.due_date).toLocaleDateString("en-GB")}</td>
                         <td className="num text-right">{vnd(p.amount)}</td>
                         <td className="num text-center">
                           {p.paid}/{p.total}

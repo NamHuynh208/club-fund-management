@@ -21,14 +21,14 @@ from apps.payments import services as pay
 from apps.payments.models import BankTransaction
 
 # Mặc định: bắt buộc đăng nhập và kiểm tra CSRF với request ghi
-api = NinjaAPI(title="Quỹ CLB API", auth=django_auth)
+api = NinjaAPI(title="Club Fund API", auth=django_auth)
 
 OPEN = [BankTransaction.Status.REVIEW, BankTransaction.Status.UNMATCHED]
 
 
 def need_treasurer(request):
     if not request.user.is_treasurer:
-        raise HttpError(403, "Không có quyền")
+        raise HttpError(403, "Forbidden")
 
 
 # ---------- Schemas ----------
@@ -91,7 +91,7 @@ def period_csv(request, period_id: int):
     resp["Content-Disposition"] = f'attachment; filename="quy-{p.pk}.csv"'
     resp.write("\ufeff")                  # để Excel đọc đúng tiếng Việt
     w = csv.writer(resp)
-    w.writerow(["Họ tên", "Email", "Số tiền", "Trạng thái", "Thời điểm đóng"])
+    w.writerow(["Full name", "Email", "Amount", "Status", "Paid at"])
     for i in p.invoices.select_related("member").order_by("member__full_name"):
         w.writerow([i.member.full_name, i.member.email, i.amount, i.get_status_display(),
                     i.paid_at.strftime("%d/%m/%Y %H:%M") if i.paid_at else ""])
@@ -124,7 +124,7 @@ def expenses_list(request):
 def expenses_create(request, data: ExpenseIn):
     need_treasurer(request)
     if data.amount <= 0:
-        raise HttpError(400, "Số tiền phải lớn hơn 0")
+        raise HttpError(400, "The amount must be greater than 0")
     e = Expense.objects.create(amount=data.amount, reason=data.reason,
                                spent_at=data.spent_at, created_by=request.user)
     audit(request.user, "expense.create", f"expense={e.pk} amount={e.amount}")

@@ -6,7 +6,7 @@ export type ClubConfig = {
   texts?: Record<string, string>;
 };
 
-const FALLBACK: ClubConfig = { name: "Quỹ CLB" };
+const FALLBACK: ClubConfig = { name: "Club Fund" };
 
 let cfg: ClubConfig = FALLBACK;
 

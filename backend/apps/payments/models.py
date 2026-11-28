@@ -5,17 +5,17 @@ from django.db.models import Q
 
 class BankTransaction(models.Model):
     class Source(models.TextChoices):
-        EMAIL = "email", "Email biến động"
-        STATEMENT = "statement", "Sao kê"
-        MANUAL = "manual", "Thủ công / tiền mặt"
+        EMAIL = "email", "Bank e-mail"
+        STATEMENT = "statement", "Statement"
+        MANUAL = "manual", "Manual / cash"
         CASSO = "casso", "Casso"  # dữ liệu cũ, trước khi chuyển sang Pay2S
         PAY2S = "pay2s", "Pay2S"
 
     class Status(models.TextChoices):
-        MATCHED = "matched", "Đã khớp"
-        REVIEW = "review", "Cần xem"
-        UNMATCHED = "unmatched", "Chưa khớp"
-        IGNORED = "ignored", "Bỏ qua"
+        MATCHED = "matched", "Matched"
+        REVIEW = "review", "Needs review"
+        UNMATCHED = "unmatched", "Unmatched"
+        IGNORED = "ignored", "Ignored"
 
     # Mã giao dịch của ngân hàng nếu có, không thì dấu vân tay (xem services). Unique để chống ghi trùng
     dedupe_key = models.CharField(max_length=64, unique=True)
@@ -42,9 +42,9 @@ class BankOutflow(models.Model):
     dedupe_key = models.CharField(max_length=64, unique=True)
     amount = models.PositiveBigIntegerField()
     content = models.CharField(max_length=500, blank=True)
-    counterparty = models.CharField("Người nhận", max_length=255, blank=True)
+    counterparty = models.CharField("Recipient", max_length=255, blank=True)
     occurred_at = models.DateTimeField()
-    note = models.CharField("Ghi chú", max_length=500, blank=True)
+    note = models.CharField("Note", max_length=500, blank=True)
     raw = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -7,28 +7,28 @@ type NavItem = { to: string; label: string; end?: boolean; badgeKey?: "review" }
 
 const NAV: { section: string; items: NavItem[] }[] = [
   {
-    section: "Tổng quan",
-    items: [{ to: "/thu-quy", label: "Bảng điều khiển", end: true }],
+    section: "Overview",
+    items: [{ to: "/thu-quy", label: "Dashboard", end: true }],
   },
   {
-    section: "Thu quỹ",
+    section: "Collections",
     items: [
-      { to: "/thu-quy/ky", label: "Kỳ thu" },
-      { to: "/thu-quy/giao-dich", label: "Giao dịch chờ", badgeKey: "review" },
-      { to: "/thu-quy/lich-su", label: "Lịch sử giao dịch" },
+      { to: "/thu-quy/ky", label: "Periods" },
+      { to: "/thu-quy/giao-dich", label: "Pending Transactions", badgeKey: "review" },
+      { to: "/thu-quy/lich-su", label: "Transaction History" },
     ],
   },
   {
-    section: "Quỹ & thành viên",
+    section: "Fund & Members",
     items: [
-      { to: "/thu-quy/chi-tieu", label: "Khoản chi" },
-      { to: "/thu-quy/chuyen-di", label: "Tiền chuyển đi" },
-      { to: "/thu-quy/thanh-vien", label: "Thành viên" },
+      { to: "/thu-quy/chi-tieu", label: "Expenses" },
+      { to: "/thu-quy/chuyen-di", label: "Outgoing Transfers" },
+      { to: "/thu-quy/thanh-vien", label: "Members" },
     ],
   },
   {
-    section: "Hệ thống",
-    items: [{ to: "/thu-quy/nhat-ky", label: "Nhật ký thao tác" }],
+    section: "System",
+    items: [{ to: "/thu-quy/nhat-ky", label: "Activity Log" }],
   },
 ];
 
@@ -53,8 +53,8 @@ export default function TreasurerLayout() {
     return (
       <div className="grid min-h-screen place-items-center p-6">
         <div className="max-w-md rounded-lg border border-[var(--border)] bg-white p-8 shadow-sm text-center">
-          <p className="font-semibold">Bạn không có quyền truy cập khu thủ quỹ.</p>
-          <Link to="/" className="mt-3 inline-block text-sm">← Về trang của tôi</Link>
+          <p className="font-semibold">You don't have access to the treasurer area.</p>
+          <Link to="/" className="mt-3 inline-block text-sm">← Back to my page</Link>
         </div>
       </div>
     );
@@ -75,8 +75,8 @@ export default function TreasurerLayout() {
         <Link to="/" className="flex h-16 items-center gap-3 border-b border-blue-100 px-4 no-underline">
           <img src="/logo-blue.png" alt="USCC" className="h-8 w-auto" />
           <span className="text-sm font-bold leading-tight text-blue-950">
-            Quỹ CLB
-            <span className="block text-xs font-medium text-gray-500">Khu thủ quỹ</span>
+            Club Fund
+            <span className="block text-xs font-medium text-gray-500">Treasurer</span>
           </span>
         </Link>
 
@@ -114,10 +114,10 @@ export default function TreasurerLayout() {
           <div className="truncate text-sm font-medium text-gray-700">{me.full_name}</div>
           <div className="mt-2 flex gap-2">
             <Link to="/" className="rounded-full border border-blue-200 px-3 py-1 font-semibold text-blue-800 no-underline hover:bg-blue-50">
-              Trang của tôi
+              My Page
             </Link>
             <button onClick={logout} className="rounded-full px-3 py-1 font-semibold text-red-600 hover:bg-red-50">
-              Đăng xuất
+              Sign out
             </button>
           </div>
         </div>
@@ -129,10 +129,10 @@ export default function TreasurerLayout() {
         <div className="sticky top-0 z-10 bg-[#E1EEFF] px-3 py-2 shadow-lg md:hidden">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-bold text-blue-950">
-              <img src="/logo-blue.png" alt="USCC" className="h-7 w-auto" /> Thủ quỹ
+              <img src="/logo-blue.png" alt="USCC" className="h-7 w-auto" /> Treasurer
             </span>
             <button onClick={logout} className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
-              Thoát
+              Sign out
             </button>
           </div>
           <nav className="mt-2 flex gap-1 overflow-x-auto pb-1">

@@ -8,7 +8,7 @@ class UserManager(BaseUserManager):
 
     def _create(self, email, password, **extra):
         if not email:
-            raise ValueError("Thiếu email")
+            raise ValueError("Email is required")
         user = self.model(email=self.normalize_email(email).lower(), **extra)
         if password:
             user.set_password(password)
@@ -27,12 +27,12 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     class Role(models.TextChoices):
-        MEMBER = "member", "Thành viên"
-        TREASURER = "treasurer", "Thủ quỹ"
+        MEMBER = "member", "Member"
+        TREASURER = "treasurer", "Treasurer"
 
     username = None
     email = models.EmailField(unique=True)
-    full_name = models.CharField("Họ tên", max_length=120)
+    full_name = models.CharField("Full name", max_length=120)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
     # Mã đặt trong nội dung chuyển khoản. Chỉ gồm chữ + số vì nhiều ngân hàng xóa ký tự đặc biệt
     transfer_code = models.CharField(
@@ -77,9 +77,9 @@ class LoginToken(models.Model):
 
 class RegistrationRequest(models.Model):
     class Status(models.TextChoices):
-        PENDING = "pending", "Chờ duyệt"
-        APPROVED = "approved", "Đã duyệt"
-        REJECTED = "rejected", "Từ chối"
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
 
     email = models.EmailField()
     full_name = models.CharField(max_length=120)

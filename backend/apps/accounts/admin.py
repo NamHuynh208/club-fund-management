@@ -27,7 +27,7 @@ class MemberAdmin(UserAdmin):
     readonly_fields = ("transfer_code",)
     fieldsets = (
         (None, {"fields": ("email", "full_name", "role", "is_active", "transfer_code")}),
-        ("Quyền admin", {"fields": ("is_staff", "is_superuser")}),
+        ("Admin permissions", {"fields": ("is_staff", "is_superuser")}),
     )
     add_fieldsets = ((None, {"fields": ("email", "full_name", "role")}),)
 

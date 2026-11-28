@@ -20,7 +20,7 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
   const res = await fetch(`/api${path}`, { ...init, method, headers, credentials: "same-origin" });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, body.detail ?? "Có lỗi xảy ra");
+    throw new ApiError(res.status, body.detail ?? "Something went wrong");
   }
   return res.json();
 }

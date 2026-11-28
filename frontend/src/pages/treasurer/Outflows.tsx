@@ -24,25 +24,25 @@ function Row({ o }: { o: Out }) {
       </div>
       {o.counterparty && (
         <p className="mt-1 text-sm">
-          Người nhận: <b>{o.counterparty}</b>
+          Recipient: <b>{o.counterparty}</b>
         </p>
       )}
       <p className="mono mt-2 border border-[var(--border)] bg-[var(--brand-50)] px-2.5 py-1.5 text-sm">
-        {o.content || "(trống)"}
+        {o.content || "(empty)"}
       </p>
       <div className="mt-3 flex gap-2">
         <input
           className="flex-1"
-          placeholder="Ghi chú (ví dụ: mua đồ cho giải đấu)"
+          placeholder="Note (e.g. tournament supplies)"
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
         <Button variant={dirty ? "primary" : "outline"} disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
-          Lưu ghi chú
+          Save note
         </Button>
       </div>
-      {save.isSuccess && !dirty && <p className="mt-1 text-xs text-[var(--brand-700)]">Đã lưu</p>}
+      {save.isSuccess && !dirty && <p className="mt-1 text-xs text-[var(--brand-700)]">Saved</p>}
     </Card>
   );
 }
@@ -57,14 +57,14 @@ export default function Outflows() {
   return (
     <div>
       <PageHeader
-        title="Tiền chuyển đi"
-        sub="Giao dịch tiền RA khỏi tài khoản quỹ (Pay2S gửi về). Khoản chi nội bộ quỹ hãy ghi ở trang Khoản chi."
+        title="Outgoing Transfers"
+        sub="Money leaving the fund account (reported by Pay2S). Record internal fund spending on the Expenses page."
       />
       <div className="mb-4">
-        <StatCard label="Tổng đã chuyển đi" value={vnd(data?.total ?? 0)} hint={`${data?.items.length ?? 0} giao dịch gần nhất`} tone="warn" />
+        <StatCard label="Total transferred out" value={vnd(data?.total ?? 0)} hint={`${data?.items.length ?? 0} most recent`} tone="warn" />
       </div>
       {!data || data.items.length === 0 ? (
-        <Empty>Chưa có giao dịch chuyển đi nào.</Empty>
+        <Empty>No outgoing transfers yet.</Empty>
       ) : (
         <div className="space-y-3">
           {data.items.map((o) => (

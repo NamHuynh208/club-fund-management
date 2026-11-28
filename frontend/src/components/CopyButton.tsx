@@ -3,8 +3,8 @@ import { Button } from "./ui";
 
 export default function CopyButton({
   text,
-  label = "Sao chép",
-  copiedLabel = "Đã sao chép",
+  label = "Copy",
+  copiedLabel = "Copied",
   variant = "outline",
 }: {
   text: string;

@@ -29,7 +29,7 @@ def _parse_when(s: str):
 def pay2s_webhook(request):
     token = settings.PAY2S_WEBHOOK_TOKEN
     if not token:
-        raise HttpError(503, "Chưa cấu hình PAY2S_WEBHOOK_TOKEN")
+        raise HttpError(503, "PAY2S_WEBHOOK_TOKEN is not configured")
 
     # 1) Xác thực: Pay2S gửi header "Authorization: Bearer <token webhook>"
     auth = request.headers.get("Authorization", "")
@@ -41,10 +41,10 @@ def pay2s_webhook(request):
     try:
         payload = json.loads(request.body)
     except ValueError:
-        raise HttpError(400, "JSON không hợp lệ")
+        raise HttpError(400, "Invalid JSON")
     txs = payload.get("transactions") if isinstance(payload, dict) else None
     if not isinstance(txs, list):
-        raise HttpError(400, "Thiếu mảng transactions")
+        raise HttpError(400, "Missing transactions array")
 
     # 2) Mỗi request có thể chứa nhiều giao dịch
     for it in txs:

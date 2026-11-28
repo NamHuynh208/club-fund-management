@@ -21,20 +21,20 @@ export default function MemberPicker({ members, value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <input placeholder="Tìm theo tên hoặc email" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="flex flex-wrap gap-3 text-sm">
         <button
           type="button"
           className="underline"
           onClick={() => onChange(Array.from(new Set([...value, ...shown.map((m) => m.id)])))}
         >
-          Chọn tất cả đang hiển thị
+          Select all shown
         </button>
         <button type="button" className="underline" onClick={() => onChange([])}>
-          Bỏ chọn hết
+          Clear selection
         </button>
         <span className="ml-auto text-[var(--muted)]">
-          Đã chọn {value.length}/{members.length}
+          {value.length}/{members.length} selected
         </span>
       </div>
       <div className="max-h-64 divide-y divide-[var(--border)] overflow-y-auto rounded-md border border-[var(--border)] bg-white">
@@ -52,7 +52,7 @@ export default function MemberPicker({ members, value, onChange }: Props) {
             </span>
           </label>
         ))}
-        {shown.length === 0 && <p className="px-3 py-3 text-sm text-[var(--muted)]">Không có thành viên nào.</p>}
+        {shown.length === 0 && <p className="px-3 py-3 text-sm text-[var(--muted)]">No members.</p>}
       </div>
     </div>
   );

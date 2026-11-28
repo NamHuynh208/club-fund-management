@@ -40,18 +40,18 @@ export default function History() {
 
   return (
     <div>
-      <PageHeader title="Lịch sử giao dịch" sub="Toàn bộ tiền vào tài khoản quỹ, gồm cả giao dịch đã khớp và đã bỏ qua." />
+      <PageHeader title="Transaction History" sub="All money received by the fund account, including matched and ignored transactions." />
 
       <div className="mb-4 flex flex-wrap gap-2">
         <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto">
-          <option value="">Mọi trạng thái</option>
-          <option value="matched">Đã khớp</option>
-          <option value="review">Cần xem</option>
-          <option value="unmatched">Chưa khớp</option>
-          <option value="ignored">Đã bỏ qua</option>
+          <option value="">All statuses</option>
+          <option value="matched">Matched</option>
+          <option value="review">Needs review</option>
+          <option value="unmatched">Unmatched</option>
+          <option value="ignored">Ignored</option>
         </Select>
         <Input
-          placeholder="Tìm theo nội dung chuyển khoản hoặc tên thành viên…"
+          placeholder="Search by transfer note or member name…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="max-w-md flex-1"
@@ -61,19 +61,19 @@ export default function History() {
       {isLoading ? (
         <Spinner />
       ) : !data || data.items.length === 0 ? (
-        <Empty>Không có giao dịch nào khớp bộ lọc.</Empty>
+        <Empty>No transactions match the filter.</Empty>
       ) : (
         <Card>
           <div className="overflow-x-auto">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Thời điểm</th>
-                  <th className="text-right">Số tiền</th>
-                  <th>Nội dung</th>
-                  <th>Thành viên / Kỳ</th>
-                  <th>Nguồn</th>
-                  <th>Trạng thái</th>
+                  <th>Time</th>
+                  <th className="text-right">Amount</th>
+                  <th>Note</th>
+                  <th>Member / Period</th>
+                  <th>Source</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -82,7 +82,7 @@ export default function History() {
                     <td className="num whitespace-nowrap text-sm">{dt(t.occurred_at)}</td>
                     <td className="num whitespace-nowrap text-right font-bold">{vnd(t.amount)}</td>
                     <td className="mono max-w-72 truncate text-sm" title={t.content}>
-                      {t.content || "(trống)"}
+                      {t.content || "(empty)"}
                       {t.note && <span className="block font-sans text-xs text-[var(--bad-fg)]">{t.note}</span>}
                     </td>
                     <td className="text-sm">

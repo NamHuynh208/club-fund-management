@@ -28,11 +28,11 @@ def assign(request, pk):
         inv = get_object_or_404(Invoice.objects.select_for_update(),
                                 pk=request.POST.get("invoice"), status=Invoice.Status.PENDING)
         if tx.amount < inv.amount:
-            messages.error(request, "Giao dịch ít hơn số tiền hóa đơn, hãy xử lý thiếu tiền trước.")
+            messages.error(request, "The transaction is less than the invoice amount; resolve the shortfall first.")
         else:
-            note = "Thừa tiền, cần hoàn/ghi nhận" if tx.amount > inv.amount else ""
+            note = "Overpaid: refund or record the difference" if tx.amount > inv.amount else ""
             services.mark_paid(inv, tx, actor=request.user, note=note)
-            messages.success(request, "Đã gán giao dịch.")
+            messages.success(request, "Transaction assigned.")
     return redirect("payments:review")
 
 
@@ -53,9 +53,9 @@ def cash(request, pk):
     with transaction.atomic():
         inv = get_object_or_404(Invoice.objects.select_for_update(), pk=pk, status=Invoice.Status.PENDING)
         tx = BankTransaction.objects.create(
-            dedupe_key=f"cash-{inv.pk}", amount=inv.amount, content="Tiền mặt",
+            dedupe_key=f"cash-{inv.pk}", amount=inv.amount, content="Cash",
             occurred_at=timezone.now(), source=BankTransaction.Source.MANUAL)
-        services.mark_paid(inv, tx, actor=request.user, note="Tiền mặt")
+        services.mark_paid(inv, tx, actor=request.user, note="Cash")
     return redirect("funds:period", inv.period_id)
 
 

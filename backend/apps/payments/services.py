@@ -28,8 +28,8 @@ def send_paid_email(invoice_id):
     inv = Invoice.objects.select_related("member", "period").get(pk=invoice_id)
     try:
         send_mail(
-            f"Đã nhận quỹ: {inv.period.name}",
-            f"Chào {inv.member.full_name},\n\nQuỹ đã ghi nhận khoản {inv.amount:,} đ cho \"{inv.period.name}\". Cảm ơn bạn!",
+            f"Payment received: {inv.period.name}",
+            f"Hi {inv.member.full_name},\n\nThe club fund has recorded {inv.amount:,} VND for \"{inv.period.name}\". Thank you!",
             None, [inv.member.email],
         )
     except Exception:
@@ -52,12 +52,12 @@ def reconcile(tx):
     """Chạy trong transaction. Chỉ tự khớp khi mã đúng VÀ số tiền đúng hóa đơn."""
     m = CODE_RE.search(re.sub(r"\s+", "", tx.content.upper()))
     if not m:
-        tx.note = "Không thấy mã chuyển khoản"
+        tx.note = "No transfer code found"
         tx.save(update_fields=["note"])
         return
     user = User.objects.filter(transfer_code=m.group()).first()
     if not user:
-        tx.status, tx.note = BankTransaction.Status.REVIEW, "Mã không khớp thành viên nào"
+        tx.status, tx.note = BankTransaction.Status.REVIEW, "The code matches no member"
         tx.save(update_fields=["status", "note"])
         return
     tx.member = user
@@ -68,7 +68,7 @@ def reconcile(tx):
         mark_paid(exact, tx)
         return
     tx.status = BankTransaction.Status.REVIEW
-    tx.note = "Không có hóa đơn đúng số tiền (thiếu / thừa / đã đóng rồi)"
+    tx.note = "No invoice with this amount (short, over, or already paid)"
     tx.save(update_fields=["member", "status", "note"])
 
 

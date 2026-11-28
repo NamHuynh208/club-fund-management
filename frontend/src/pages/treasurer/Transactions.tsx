@@ -45,17 +45,17 @@ function TxCard({ tx, pending, onDone }: { tx: Tx; pending: Pending[]; onDone: (
         </span>
       </div>
       <p className="mono mt-2 border border-[var(--border)] bg-[var(--brand-50)] px-2.5 py-1.5 text-sm">
-        {tx.content || "(trống)"}
+        {tx.content || "(empty)"}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         {tx.member && (
-          <Badge tone="brand">Hệ thống đoán: {tx.member}</Badge>
+          <Badge tone="brand">Suggested: {tx.member}</Badge>
         )}
         {tx.note && <Badge tone="bad">{tx.note}</Badge>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Select value={invoice} onChange={(e) => setInvoice(e.target.value)} className="w-auto min-w-56 flex-1">
-          <option value="">— Gán cho hóa đơn —</option>
+          <option value="">— Assign to invoice —</option>
           {sorted.map((i) => (
             <option key={i.id} value={i.id}>
               {i.member} · {i.period} · {vnd(i.amount)}
@@ -63,10 +63,10 @@ function TxCard({ tx, pending, onDone }: { tx: Tx; pending: Pending[]; onDone: (
           ))}
         </Select>
         <Button disabled={!invoice || assign.isPending} onClick={() => assign.mutate()}>
-          {assign.isPending ? "Đang gán…" : "Gán"}
+          {assign.isPending ? "Assigning…" : "Assign"}
         </Button>
         <Button variant="ghost" disabled={ignore.isPending} onClick={() => ignore.mutate()}>
-          Bỏ qua
+          Ignore
         </Button>
       </div>
       <ErrorText>{assign.error?.message}</ErrorText>
@@ -93,11 +93,11 @@ export default function Transactions() {
   return (
     <div>
       <PageHeader
-        title="Giao dịch chờ xử lý"
-        sub="Tiền đã vào tài khoản nhưng chưa khớp tự động với hóa đơn nào. Trang tự làm mới mỗi 30 giây."
+        title="Pending Transactions"
+        sub="Money received that was not matched to an invoice automatically. This page refreshes every 30 seconds."
       />
       {!data || data.transactions.length === 0 ? (
-        <Empty>✓ Không có giao dịch nào cần xử lý. Mọi khoản đã được đối soát tự động.</Empty>
+        <Empty>✓ Nothing to review. Every payment was matched automatically.</Empty>
       ) : (
         <div className="space-y-3">
           {data.transactions.map((t) => (

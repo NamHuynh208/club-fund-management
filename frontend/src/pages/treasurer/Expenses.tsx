@@ -47,17 +47,17 @@ export default function Expenses() {
 
   return (
     <div>
-      <PageHeader title="Khoản chi" sub="Ghi nhận tiền quỹ đã chi tiêu để số dư luôn chính xác." />
+      <PageHeader title="Expenses" sub="Record money spent from the fund so the balance stays accurate." />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <StatCard label="Đã thu" value={vnd(summary?.collected ?? 0)} tone="ok" />
-        <StatCard label="Đã chi" value={vnd(summary?.spent ?? 0)} tone="warn" />
-        <StatCard label="Còn lại" value={vnd(summary?.balance ?? 0)} />
+        <StatCard label="Collected" value={vnd(summary?.collected ?? 0)} tone="ok" />
+        <StatCard label="Spent" value={vnd(summary?.spent ?? 0)} tone="warn" />
+        <StatCard label="Remaining" value={vnd(summary?.balance ?? 0)} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
         <Card>
-          <CardHeader title="Ghi khoản chi" />
+          <CardHeader title="Record expense" />
           <form
             className="space-y-4 px-5 py-5"
             onSubmit={(e) => {
@@ -65,7 +65,7 @@ export default function Expenses() {
               create.mutate();
             }}
           >
-            <Field label="Số tiền (VND)">
+            <Field label="Amount (VND)">
               <Input
                 required
                 type="number"
@@ -77,16 +77,16 @@ export default function Expenses() {
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
               />
             </Field>
-            <Field label="Lý do chi">
+            <Field label="Reason">
               <Input
                 required
                 maxLength={255}
-                placeholder="Ví dụ: mua cờ và đồng hồ cho giải đấu"
+                placeholder="e.g. chess sets and clocks for the tournament"
                 value={form.reason}
                 onChange={(e) => setForm({ ...form, reason: e.target.value })}
               />
             </Field>
-            <Field label="Ngày chi">
+            <Field label="Date">
               <Input
                 required
                 type="date"
@@ -96,7 +96,7 @@ export default function Expenses() {
             </Field>
             <ErrorText>{create.error?.message}</ErrorText>
             <Button type="submit" disabled={create.isPending} className="w-full">
-              {create.isPending ? "Đang lưu…" : "Ghi khoản chi"}
+              {create.isPending ? "Saving…" : "Record expense"}
             </Button>
           </form>
         </Card>
@@ -105,23 +105,23 @@ export default function Expenses() {
           {isLoading ? (
             <Spinner />
           ) : !data || data.items.length === 0 ? (
-            <Empty>Chưa ghi nhận khoản chi nào.</Empty>
+            <Empty>No expenses recorded yet.</Empty>
           ) : (
             <Card>
               <div className="overflow-x-auto">
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th>Ngày</th>
-                      <th>Lý do</th>
-                      <th className="text-right">Số tiền</th>
+                      <th>Date</th>
+                      <th>Reason</th>
+                      <th className="text-right">Amount</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.items.map((e) => (
                       <tr key={e.id}>
-                        <td className="num whitespace-nowrap">{new Date(e.spent_at).toLocaleDateString("vi-VN")}</td>
+                        <td className="num whitespace-nowrap">{new Date(e.spent_at).toLocaleDateString("en-GB")}</td>
                         <td>{e.reason}</td>
                         <td className="num text-right font-bold">{vnd(e.amount)}</td>
                         <td className="text-right">
@@ -132,15 +132,15 @@ export default function Expenses() {
                                 disabled={remove.isPending}
                                 onClick={() => remove.mutate(e.id)}
                               >
-                                Xóa thật
+                                Delete
                               </button>
                               <button className="underline" onClick={() => setConfirmId(null)}>
-                                Thôi
+                                Cancel
                               </button>
                             </span>
                           ) : (
                             <button className="text-sm text-[var(--bad-fg)] underline" onClick={() => setConfirmId(e.id)}>
-                              Xóa
+                              Delete
                             </button>
                           )}
                         </td>
@@ -150,7 +150,7 @@ export default function Expenses() {
                 </table>
               </div>
               <p className="border-t border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]">
-                Tổng {data.items.length} khoản · {vnd(summary?.spent ?? 0)}
+                {data.items.length} expenses · {vnd(summary?.spent ?? 0)}
               </p>
             </Card>
           )}

@@ -47,23 +47,23 @@ export default function Dashboard() {
   });
 
   if (isLoading) return <Spinner />;
-  if (!data) return <Empty>Không tải được dữ liệu.</Empty>;
+  if (!data) return <Empty>Couldn't load the data.</Empty>;
 
   return (
     <div>
       <div className="mb-5">
-        <p className="label-caps">Khu thủ quỹ</p>
-        <h1 className="text-2xl font-bold tracking-tight">Bảng điều khiển</h1>
+        <p className="label-caps">Treasurer</p>
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Quỹ hiện có" value={vnd(data.balance)} hint={`Đầu kỳ + thu − chi`} tone="ok" />
-        <StatCard label="Tổng đã thu" value={vnd(data.collected)} hint="Toàn bộ các kỳ" />
-        <StatCard label="Tổng đã chi" value={vnd(data.spent)} hint="Khoản chi đã ghi nhận" />
+        <StatCard label="Fund balance" value={vnd(data.balance)} hint="Opening + collected − spent" tone="ok" />
+        <StatCard label="Total collected" value={vnd(data.collected)} hint="All periods" />
+        <StatCard label="Total spent" value={vnd(data.spent)} hint="Recorded expenses" />
         <StatCard
-          label="Cần xử lý"
-          value={`${data.review_count} gd · ${data.unpaid_count} hd`}
-          hint="Giao dịch chờ + hóa đơn chưa đóng"
+          label="Needs attention"
+          value={`${data.review_count} tx · ${data.unpaid_count} inv`}
+          hint="Pending transactions + unpaid invoices"
           tone={data.review_count > 0 ? "warn" : "default"}
         />
       </div>
@@ -71,8 +71,8 @@ export default function Dashboard() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader
-            title="Thu / chi theo tháng"
-            sub="6 tháng gần nhất"
+            title="Collected / spent by month"
+            sub="Last 6 months"
             right={
               <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1.5">
@@ -89,39 +89,39 @@ export default function Dashboard() {
 
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Việc cần làm" />
+            <CardHeader title="To do" />
             <div className="divide-y divide-[var(--border)]">
               <Link to="/thu-quy/giao-dich" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
-                <span className="text-sm font-medium">Giao dịch đang chờ xử lý</span>
+                <span className="text-sm font-medium">Pending transactions</span>
                 <span className={`num border px-2 py-0.5 text-sm font-bold ${data.review_count > 0 ? "border-[var(--warn-fg)] bg-[var(--warn-bg)] text-[var(--warn-fg)]" : "border-[var(--border)] text-[var(--muted)]"}`}>
                   {data.review_count}
                 </span>
               </Link>
               <Link to="/thu-quy/dang-ky" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
-                <span className="text-sm font-medium">Đơn đăng ký chờ duyệt</span>
+                <span className="text-sm font-medium">Applications to review</span>
                 <span className="num border border-[var(--border)] px-2 py-0.5 text-sm font-bold text-[var(--muted)]">
                   xem
                 </span>
               </Link>
               <div className="flex items-center justify-between px-5 py-3.5">
-                <span className="text-sm font-medium">Hóa đơn chưa đóng</span>
+                <span className="text-sm font-medium">Unpaid invoices</span>
                 <span className="num text-sm font-bold">{data.unpaid_count}</span>
               </div>
               <div className="flex items-center justify-between px-5 py-3.5">
-                <span className="text-sm font-medium">Thành viên đang hoạt động</span>
+                <span className="text-sm font-medium">Active members</span>
                 <span className="num text-sm font-bold">{data.member_count}</span>
               </div>
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="Thao tác nhanh" />
+            <CardHeader title="Quick actions" />
             <div className="grid grid-cols-2 gap-px bg-[var(--border)]">
               {[
-                ["/thu-quy/ky", "+ Tạo kỳ thu"],
-                ["/thu-quy/chi-tieu", "+ Ghi khoản chi"],
-                ["/thu-quy/lich-su", "Lịch sử giao dịch"],
-                ["/thu-quy/nhat-ky", "Nhật ký thao tác"],
+                ["/thu-quy/ky", "+ New period"],
+                ["/thu-quy/chi-tieu", "+ Record expense"],
+                ["/thu-quy/lich-su", "Transaction history"],
+                ["/thu-quy/nhat-ky", "Activity log"],
               ].map(([to, label]) => (
                 <Link
                   key={to}
@@ -137,7 +137,7 @@ export default function Dashboard() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Diễn biến quỹ" sub="Tổng quan nhanh 6 tháng" />
+        <CardHeader title="Fund trend" sub="6-month summary" />
         <div className="divide-y divide-[var(--border)]">
           {data.monthly
             .slice()
@@ -148,7 +148,7 @@ export default function Dashboard() {
                 <div key={m.month} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
                   <span className="w-16 font-semibold">{month(m.month)}</span>
                   <span className="num flex-1 text-right text-[var(--muted)]">
-                    thu {vndShort(m.collected)} − chi {vndShort(m.spent)}
+                    in {vndShort(m.collected)} − out {vndShort(m.spent)}
                   </span>
                   <span className={`num w-20 text-right font-bold ${net >= 0 ? "text-[var(--brand-700)]" : "text-[var(--bad-fg)]"}`}>
                     {net >= 0 ? "+" : "−"}

@@ -34,28 +34,28 @@ export default function Home() {
   return (
     <Layout wide>
       <div className="mb-6">
-        <p className="label-caps">Trang thành viên</p>
-        <h1 className="text-2xl font-bold tracking-tight">Xin chào, {me.full_name}</h1>
+        <p className="label-caps">Member Page</p>
+        <h1 className="text-2xl font-bold tracking-tight">Hello, {me.full_name}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Mã chuyển khoản của bạn: <code className="bg-[var(--brand-50)] px-1.5 py-0.5 font-bold text-[var(--brand-800)]">{me.transfer_code}</code>
+          Your transfer code: <code className="bg-[var(--brand-50)] px-1.5 py-0.5 font-bold text-[var(--brand-800)]">{me.transfer_code}</code>
         </p>
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <StatCard label="Đang cần đóng" value={vnd(owedTotal)} hint={`${pending.length} khoản chờ`} tone={pending.length ? "warn" : "ok"} />
-        <StatCard label="Đã đóng toàn bộ" value={vnd(paidTotal)} hint={`${paid.length} khoản đã ghi nhận`} tone="ok" />
-        <StatCard label="Tài khoản nhận" value={data.bank.account_no} hint={data.bank.account_name} />
+        <StatCard label="Due now" value={vnd(owedTotal)} hint={`${pending.length} unpaid`} tone={pending.length ? "warn" : "ok"} />
+        <StatCard label="Paid in total" value={vnd(paidTotal)} hint={`${paid.length} recorded`} tone="ok" />
+        <StatCard label="Receiving account" value={data.bank.account_no} hint={data.bank.account_name} />
       </div>
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Khoản cần đóng</h2>
-          {pending.length > 0 && <span className="label-caps">{pending.length} khoản</span>}
+          <h2 className="text-lg font-bold">Dues to pay</h2>
+          {pending.length > 0 && <span className="label-caps">{pending.length} items</span>}
         </div>
 
         {pending.length === 0 ? (
           <Empty>
-            🎉 Bạn không có khoản nào cần đóng. Cảm ơn bạn đã đóng góp quỹ!
+            🎉 You have nothing to pay. Thank you for supporting the club fund!
           </Empty>
         ) : (
           <div className="space-y-4">
@@ -65,7 +65,7 @@ export default function Home() {
                   title={inv.period}
                   sub={
                     <>
-                      Hạn ngày <b>{day(inv.due_date)}</b> · <span className="num font-bold text-[var(--brand-800)]">{vnd(inv.amount)}</span>
+                      Due <b>{day(inv.due_date)}</b> · <span className="num font-bold text-[var(--brand-800)]">{vnd(inv.amount)}</span>
                     </>
                   }
                   right={<InvoiceStatusBadge status={inv.status} />}
@@ -75,20 +75,20 @@ export default function Home() {
                     <div className="mx-auto rounded-lg border border-[var(--border)] bg-white p-3">
                       <QRCodeSVG value={inv.qr_payload} size={190} marginSize={0} />
                       <p className="mt-2 text-center text-[11px] text-[var(--muted)]">
-                        Mở app ngân hàng → quét QR
+                        Open your banking app → scan the QR
                       </p>
                     </div>
                   )}
                   <div>
                     <p className="text-sm text-[var(--muted)]">
-                      Chuyển khoản đúng thông tin bên dưới để hệ thống tự động ghi nhận:
+                      Transfer with exactly these details so the payment is recorded automatically:
                     </p>
                     <dl className="mt-3 divide-y divide-[var(--border)] border border-[var(--border)] bg-[var(--brand-50)]">
                       {[
-                        ["Chủ tài khoản", data.bank.account_name],
-                        ["Số tài khoản", data.bank.account_no],
-                        ["Số tiền", vnd(inv.amount)],
-                        ["Nội dung chuyển khoản", me.transfer_code],
+                        ["Account holder", data.bank.account_name],
+                        ["Account number", data.bank.account_no],
+                        ["Amount", vnd(inv.amount)],
+                        ["Transfer note", me.transfer_code],
                       ].map(([k, v]) => (
                         <div key={k} className="flex items-center justify-between gap-3 px-3 py-2">
                           <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{k}</dt>
@@ -99,15 +99,15 @@ export default function Home() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <CopyButton
                         text={me.transfer_code}
-                        label="Sao chép nội dung"
+                        label="Copy note"
                       />
                       <CopyButton
                         text={`${data.bank.account_no} - ${data.bank.account_name} - ${vnd(inv.amount)} - ${me.transfer_code}`}
-                        label="Sao chép tất cả"
+                        label="Copy all"
                       />
                     </div>
                     <p className="mt-3 text-xs text-[var(--muted)]">
-                      Giữ nguyên số tiền và nội dung để hệ thống tự ghi nhận. Đóng đủ và đúng hạn giúp thủ quỹ đỡ vất vả nhé.
+                      Keep the amount and note unchanged so the payment is matched automatically. Paying in full and on time saves the treasurer a lot of work.
                     </p>
                   </div>
                 </div>
@@ -119,19 +119,19 @@ export default function Home() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Lịch sử đã đóng</h2>
-          {paid.length > 0 && <span className="label-caps">Tổng {vnd(paidTotal)}</span>}
+          <h2 className="text-lg font-bold">Payment history</h2>
+          {paid.length > 0 && <span className="label-caps">Total {vnd(paidTotal)}</span>}
         </div>
         {paid.length === 0 ? (
-          <Empty>Chưa có khoản nào được ghi nhận.</Empty>
+          <Empty>No payments recorded yet.</Empty>
         ) : (
           <Card>
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Kỳ thu</th>
-                  <th className="text-right">Số tiền</th>
-                  <th className="text-right">Thời điểm ghi nhận</th>
+                  <th>Period</th>
+                  <th className="text-right">Amount</th>
+                  <th className="text-right">Recorded at</th>
                 </tr>
               </thead>
               <tbody>
@@ -139,7 +139,7 @@ export default function Home() {
                   <tr key={i.id}>
                     <td className="font-medium">{i.period}</td>
                     <td className="num text-right font-bold">{vnd(i.amount)}</td>
-                    <td className="num text-right text-[var(--muted)]">{new Date(i.paid_at!).toLocaleString("vi-VN")}</td>
+                    <td className="num text-right text-[var(--muted)]">{new Date(i.paid_at!).toLocaleString("en-GB")}</td>
                   </tr>
                 ))}
               </tbody>

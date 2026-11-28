@@ -306,7 +306,7 @@ class TransactionTests(TreasurerBase):
         self.assertEqual(r.status_code, 200, r.content)
         tx.refresh_from_db()
         self.assertEqual(tx.status, BankTransaction.Status.MATCHED)
-        self.assertIn("Thừa tiền", tx.note)
+        self.assertIn("Overpaid", tx.note)
 
         hist = self.c.get("/api/treasurer/transactions/history?status=matched").json()
         self.assertEqual(len(hist["items"]), 1)

@@ -4,9 +4,9 @@ from django.db.models import Q
 
 
 class FeePeriod(models.Model):
-    name = models.CharField("Tên kỳ thu", max_length=120)
-    amount = models.PositiveBigIntegerField("Số tiền (VND)")
-    due_date = models.DateField("Hạn đóng")
+    name = models.CharField("Period name", max_length=120)
+    amount = models.PositiveBigIntegerField("Amount (VND)")
+    due_date = models.DateField("Due date")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -18,9 +18,9 @@ class FeePeriod(models.Model):
 
 class Invoice(models.Model):
     class Status(models.TextChoices):
-        PENDING = "pending", "Chưa đóng"
-        PAID = "paid", "Đã đóng"
-        CANCELLED = "cancelled", "Đã hủy"
+        PENDING = "pending", "Unpaid"
+        PAID = "paid", "Paid"
+        CANCELLED = "cancelled", "Cancelled"
 
     member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="invoices")
     period = models.ForeignKey(FeePeriod, on_delete=models.PROTECT, related_name="invoices")
@@ -36,9 +36,9 @@ class Invoice(models.Model):
 
 
 class Expense(models.Model):
-    amount = models.PositiveBigIntegerField("Số tiền (VND)")
-    reason = models.CharField("Lý do", max_length=255)
-    spent_at = models.DateField("Ngày chi")
+    amount = models.PositiveBigIntegerField("Amount (VND)")
+    reason = models.CharField("Reason", max_length=255)
+    spent_at = models.DateField("Date spent")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
 

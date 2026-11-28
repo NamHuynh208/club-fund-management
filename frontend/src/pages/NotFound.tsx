@@ -5,9 +5,9 @@ export default function NotFound() {
     <div className="grid min-h-screen place-items-center bg-[var(--bg)] p-6 text-center">
       <div>
         <p className="text-5xl font-black text-[var(--brand-700)]">404</p>
-        <p className="mt-2 text-[var(--muted)]">Không tìm thấy trang này.</p>
+        <p className="mt-2 text-[var(--muted)]">Page not found.</p>
         <Link to="/" className="mt-4 inline-block">
-          ← Về trang chủ
+          ← Back to home
         </Link>
       </div>
     </div>

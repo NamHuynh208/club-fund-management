@@ -87,9 +87,9 @@ export function Badge({ tone = "mute", children }: { tone?: BadgeTone; children:
 }
 
 export const InvoiceStatusBadge = ({ status }: { status: string }) =>
-  status === "paid" ? <Badge tone="ok">Đã đóng</Badge>
-  : status === "pending" ? <Badge tone="warn">Chưa đóng</Badge>
-  : <Badge tone="mute">Đã hủy</Badge>;
+  status === "paid" ? <Badge tone="ok">Paid</Badge>
+  : status === "pending" ? <Badge tone="warn">Unpaid</Badge>
+  : <Badge tone="mute">Cancelled</Badge>;
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -126,7 +126,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-export function Spinner({ text = "Đang tải…" }: { text?: string }) {
+export function Spinner({ text = "Loading…" }: { text?: string }) {
   return (
     <div className="flex items-center gap-3 px-4 py-10 justify-center text-sm text-[var(--muted)]">
       <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--brand-700)] border-t-transparent" />

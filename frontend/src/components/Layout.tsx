@@ -36,7 +36,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 onClick={logout}
                 className="rounded-full bg-blue-700 px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-blue-800"
               >
-                Đăng xuất
+                Sign out
               </button>
             </div>
           )}
@@ -44,7 +44,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
       </header>
       <main className={`mx-auto w-full flex-1 px-4 py-6 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
       <footer className="border-t border-[var(--border)] py-3 text-center text-xs text-[var(--muted)]">
-        {getConfig().name} · Quản lý quỹ minh bạch
+        {getConfig().name} · Transparent fund management
       </footer>
     </div>
   );
@@ -63,8 +63,8 @@ export function Guard({ children, treasurer = false }: { children: ReactNode; tr
     return (
       <Layout>
         <div className="rounded-lg border border-[var(--border)] bg-white p-8 shadow-sm text-center">
-          <p className="font-semibold">Bạn không có quyền vào trang này.</p>
-          <p className="mt-1 text-sm text-[var(--muted)]">Chỉ thủ quỹ mới truy cập được khu vực này.</p>
+          <p className="font-semibold">You don't have access to this page.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Only the treasurer can open this area.</p>
         </div>
       </Layout>
     );

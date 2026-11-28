@@ -50,7 +50,7 @@ def members_sync(request):
         result = sync_roster(fetch_portal_roster())
     except (OSError, RuntimeError, ValueError):
         log.exception("Đồng bộ thành viên từ Portal thất bại")
-        raise HttpError(502, "Không lấy được danh sách thành viên từ Portal.")
+        raise HttpError(502, "Couldn't fetch the member list from the Portal.")
     audit(request.user, "member.sync", f"created={result['created']} updated={result['updated']}")
     return result
 
@@ -60,7 +60,7 @@ def members_sync(request):
 def update_period(request, period_id: int, data: PeriodUpdateIn):
     name = data.name.strip()
     if not name:
-        raise HttpError(400, "Tên kỳ không được để trống.")
+        raise HttpError(400, "The period name can't be empty.")
     with transaction.atomic():
         p = get_object_or_404(FeePeriod.objects.select_for_update(), pk=period_id)
         old_amount = p.amount
@@ -79,8 +79,8 @@ def delete_period(request, period_id: int):
     with transaction.atomic():
         p = get_object_or_404(FeePeriod.objects.select_for_update(), pk=period_id)
         if p.invoices.filter(status=Invoice.Status.PAID).exists():
-            raise HttpError(400, "Kỳ này đã có người đóng nên không xóa được. "
-                                 "Hãy sửa kỳ thu hoặc hủy từng hóa đơn chưa đóng.")
+            raise HttpError(400, "Members have already paid in this period, so it can't be deleted. "
+                                 "Edit the period, or cancel the unpaid invoices one by one.")
         label = f"{p.pk} {p.name}"
         p.invoices.all().delete()
         p.delete()
@@ -126,9 +126,9 @@ def outflow_note(request, oid: int, data: NoteIn):
 def member_update(request, uid: int, data: MemberUpdateIn):
     """Khóa/mở tài khoản ở Quỹ. Không được tự sửa tài khoản của chính mình."""
     if uid == request.user.pk:
-        raise HttpError(400, "Không thể sửa tài khoản của chính bạn.")
+        raise HttpError(400, "You can't change your own account.")
     if data.role is not None:
-        raise HttpError(400, "Vai trò thủ quỹ được cấp trong Portal CLB (quyền fund:manage).")
+        raise HttpError(400, "The treasurer role is granted in the club Portal (fund:manage permission).")
     u = get_object_or_404(User, pk=uid)
     changed = []
     if data.is_active is not None:
@@ -157,6 +157,6 @@ def audit_list(request, limit: int = 200):
           .order_by("-created_at")[: max(1, min(limit, 500))])
     return {"items": [{
         "id": a.id, "action": a.action, "detail": a.detail,
-        "user": a.user.full_name if a.user else "(hệ thống)",
+        "user": a.user.full_name if a.user else "(system)",
         "created_at": a.created_at,
     } for a in qs]}

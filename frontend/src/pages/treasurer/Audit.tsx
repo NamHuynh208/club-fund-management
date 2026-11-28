@@ -6,20 +6,20 @@ import { dt } from "../../lib/format";
 type Entry = { id: number; action: string; detail: string; user: string; created_at: string };
 
 const ACTION_LABEL: Record<string, string> = {
-  "period.create": "Tạo kỳ thu",
-  "period.update": "Sửa kỳ thu",
-  "period.delete": "Xóa kỳ thu",
-  "period.remind": "Gửi nhắc đóng",
-  "invoice.paid": "Ghi nhận đóng quỹ",
-  "invoice.cancel": "Hủy hóa đơn",
-  "expense.create": "Ghi khoản chi",
-  "expense.delete": "Xóa khoản chi",
-  "member.approve": "Duyệt thành viên",
-  "member.reject": "Từ chối đơn",
-  "member.update": "Sửa thành viên",
-  "tx.ignore": "Bỏ qua giao dịch",
-  "statement.import": "Nhập sao kê",
-  "outflow.note": "Ghi chú chuyển đi",
+  "period.create": "Create period",
+  "period.update": "Edit period",
+  "period.delete": "Delete period",
+  "period.remind": "Send reminders",
+  "invoice.paid": "Record payment",
+  "invoice.cancel": "Cancel invoice",
+  "expense.create": "Record expense",
+  "expense.delete": "Delete expense",
+  "member.approve": "Approve member",
+  "member.reject": "Reject application",
+  "member.update": "Edit member",
+  "tx.ignore": "Ignore transaction",
+  "statement.import": "Import statement",
+  "outflow.note": "Note on outgoing transfer",
 };
 
 const ACTION_TONE: Record<string, "ok" | "warn" | "bad" | "mute" | "brand"> = {
@@ -41,23 +41,23 @@ export default function Audit() {
   return (
     <div>
       <PageHeader
-        title="Nhật ký thao tác"
-        sub="Mọi thay đổi tiền quỹ đều được ghi lại để tra cứu và minh bạch."
+        title="Activity Log"
+        sub="Every change to the fund is recorded for lookup and transparency."
       />
       {isLoading ? (
         <Spinner />
       ) : !data || data.items.length === 0 ? (
-        <Empty>Chưa có thao tác nào được ghi.</Empty>
+        <Empty>No actions recorded yet.</Empty>
       ) : (
         <Card>
           <div className="overflow-x-auto">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Thời điểm</th>
-                  <th>Người thực hiện</th>
-                  <th>Hành động</th>
-                  <th>Chi tiết</th>
+                  <th>Time</th>
+                  <th>By</th>
+                  <th>Action</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody>

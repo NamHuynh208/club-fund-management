@@ -7,14 +7,14 @@ import { ErrorText, Spinner } from "../components/ui";
 export default function Login() {
   const [error, setError] = useState("");
   useEffect(() => {
-    goToPortal("login").catch(() => setError("Không mở được trang đăng nhập Portal CLB. Thử tải lại trang."));
+    goToPortal("login").catch(() => setError("Couldn't open the club Portal sign-in page. Try reloading."));
   }, []);
 
   return (
     <div className="grid min-h-screen place-items-center bg-[var(--bg)] px-4 py-10 text-center">
       <div>
         <h1 className="text-xl font-bold uppercase tracking-wide">{getConfig().name}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">Đang chuyển tới trang đăng nhập Portal CLB…</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">Taking you to the club Portal sign-in…</p>
         {error ? <ErrorText>{error}</ErrorText> : <Spinner />}
       </div>
     </div>
