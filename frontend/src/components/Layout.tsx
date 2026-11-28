@@ -24,9 +24,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
       <header className="bg-[var(--brand-900)] text-white">
         <div className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
           <Link to="/" className="flex items-center gap-2.5 no-underline text-white hover:text-[var(--brand-200)]">
-            <span className="grid h-8 w-8 place-items-center border border-white/70 bg-[var(--brand-700)] text-sm font-black">
-              Q
-            </span>
+            <img src="/logo-white.png" alt="" className="h-8 w-8" />
             <span className="text-sm font-bold tracking-wide uppercase">{getConfig().name}</span>
           </Link>
           {me && (
@@ -34,7 +32,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
               <span className="hidden sm:inline text-white/85">{me.full_name}</span>
               <button
                 onClick={logout}
-                className="border border-white/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide hover:bg-white hover:text-[var(--brand-900)]"
+                className="rounded-md border border-white/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide hover:bg-white hover:text-[var(--brand-900)]"
               >
                 Đăng xuất
               </button>
@@ -62,7 +60,7 @@ export function Guard({ children, treasurer = false }: { children: ReactNode; tr
   if (treasurer && me.role !== "treasurer")
     return (
       <Layout>
-        <div className="border border-[var(--border)] bg-white p-8 text-center">
+        <div className="rounded-lg border border-[var(--border)] bg-white p-8 shadow-sm text-center">
           <p className="font-semibold">Bạn không có quyền vào trang này.</p>
           <p className="mt-1 text-sm text-[var(--muted)]">Chỉ thủ quỹ mới truy cập được khu vực này.</p>
         </div>

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 /* ============================================================
-   Bộ component cơ bản: phẳng, sắc cạnh, tông xanh lá.
+   Bộ component cơ bản: cùng phong cách với Portal (bo góc, tông navy).
    ============================================================ */
 
 type Variant = "primary" | "outline" | "danger" | "ghost" | "dark";
@@ -29,7 +29,7 @@ export function Button({
 }
 
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`bg-white border border-[var(--border)] ${className}`}>{children}</div>;
+  return <div className={`rounded-lg bg-white border border-[var(--border)] shadow-sm ${className}`}>{children}</div>;
 }
 
 export function CardHeader({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
@@ -62,7 +62,7 @@ export function StatCard({
     bad: "border-l-[#b33636]",
   } as const;
   return (
-    <div className={`border border-[var(--border)] border-l-4 bg-white px-4 py-3.5 ${tones[tone]}`}>
+    <div className={`rounded-lg border border-[var(--border)] border-l-4 bg-white px-4 py-3.5 shadow-sm ${tones[tone]}`}>
       <div className="label-caps">{label}</div>
       <div className="num mt-1 text-xl font-bold tracking-tight">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-[var(--muted)]">{hint}</div>}
@@ -129,7 +129,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 export function Spinner({ text = "Đang tải…" }: { text?: string }) {
   return (
     <div className="flex items-center gap-3 px-4 py-10 justify-center text-sm text-[var(--muted)]">
-      <span className="inline-block h-3.5 w-3.5 animate-spin border-2 border-[var(--brand-700)] border-t-transparent" />
+      <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--brand-700)] border-t-transparent" />
       {text}
     </div>
   );

@@ -37,7 +37,7 @@ export default function MemberPicker({ members, value, onChange }: Props) {
           Đã chọn {value.length}/{members.length}
         </span>
       </div>
-      <div className="max-h-64 divide-y divide-[var(--border)] overflow-y-auto border border-[var(--border)] bg-white">
+      <div className="max-h-64 divide-y divide-[var(--border)] overflow-y-auto rounded-md border border-[var(--border)] bg-white">
         {shown.map((m) => (
           <label key={m.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-[var(--brand-50)]">
             <input

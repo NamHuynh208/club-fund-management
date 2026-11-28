@@ -28,7 +28,7 @@ function MonthlyChart({ data }: { data: Overview["monthly"] }) {
               title={`Thu: ${vnd(d.collected)}`}
             />
             <div
-              className="w-full max-w-6 bg-[#8aa294]"
+              className="w-full max-w-6 bg-[#94a3b8]"
               style={{ height: `${Math.max(2, (d.spent / max) * 100)}%` }}
               title={`Chi: ${vnd(d.spent)}`}
             />
@@ -79,7 +79,7 @@ export default function Dashboard() {
                   <span className="inline-block h-3 w-3 bg-[var(--brand-700)]" /> Thu
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-3 w-3 bg-[#8aa294]" /> Chi
+                  <span className="inline-block h-3 w-3 bg-[#94a3b8]" /> Chi
                 </span>
               </div>
             }

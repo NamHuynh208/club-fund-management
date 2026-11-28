@@ -53,7 +53,7 @@ export default function TreasurerLayout() {
   if (me.role !== "treasurer")
     return (
       <div className="grid min-h-screen place-items-center p-6">
-        <div className="max-w-md border border-[var(--border)] bg-white p-8 text-center">
+        <div className="max-w-md rounded-lg border border-[var(--border)] bg-white p-8 shadow-sm text-center">
           <p className="font-semibold">Bạn không có quyền truy cập khu thủ quỹ.</p>
           <Link to="/" className="mt-3 inline-block text-sm">← Về trang của tôi</Link>
         </div>
@@ -74,9 +74,7 @@ export default function TreasurerLayout() {
       {/* Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-[var(--brand-900)] text-white md:flex">
         <Link to="/" className="flex items-center gap-2.5 border-b border-white/15 px-4 py-4 no-underline text-white">
-          <span className="grid h-8 w-8 place-items-center border border-white/70 bg-[var(--brand-700)] text-sm font-black">
-            Q
-          </span>
+          <img src="/logo-white.png" alt="" className="h-8 w-8" />
           <span className="text-xs font-bold uppercase leading-tight tracking-wide">
             {getConfig().name}
             <span className="block text-[10px] font-medium text-white/60 normal-case">Khu thủ quỹ</span>
@@ -95,15 +93,15 @@ export default function TreasurerLayout() {
                   to={it.to}
                   end={it.end}
                   className={({ isActive }) =>
-                    "flex items-center justify-between gap-2 border-l-[3px] px-4 py-2 text-sm " +
+                    "mx-2 flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm " +
                     (isActive
-                      ? "border-white bg-white/15 font-semibold"
-                      : "border-transparent text-white/80 hover:bg-white/10 hover:text-white")
+                      ? "bg-white/15 font-semibold"
+                      : "text-white/80 hover:bg-white/10 hover:text-white")
                   }
                 >
                   <span>{it.label}</span>
                   {it.badgeKey && badges[it.badgeKey] > 0 && (
-                    <span className="min-w-5 bg-[var(--brand-200)] px-1.5 text-center text-[11px] font-bold text-[var(--brand-900)]">
+                    <span className="min-w-5 rounded-full bg-[var(--brand-200)] px-1.5 text-center text-[11px] font-bold text-[var(--brand-900)]">
                       {badges[it.badgeKey]}
                     </span>
                   )}
@@ -116,10 +114,10 @@ export default function TreasurerLayout() {
         <div className="border-t border-white/15 px-4 py-3 text-xs text-white/70">
           <div className="truncate font-semibold text-white">{me.full_name}</div>
           <div className="mt-2 flex gap-2">
-            <Link to="/" className="border border-white/40 px-2 py-1 no-underline text-white hover:bg-white hover:text-[var(--brand-900)]">
+            <Link to="/" className="rounded-md border border-white/40 px-2 py-1 no-underline text-white hover:bg-white hover:text-[var(--brand-900)]">
               Trang của tôi
             </Link>
-            <button onClick={logout} className="border border-white/40 px-2 py-1 hover:bg-white hover:text-[var(--brand-900)]">
+            <button onClick={logout} className="rounded-md border border-white/40 px-2 py-1 hover:bg-white hover:text-[var(--brand-900)]">
               Đăng xuất
             </button>
           </div>
@@ -132,7 +130,7 @@ export default function TreasurerLayout() {
         <div className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--brand-900)] px-3 py-2 md:hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wide text-white">{getConfig().name} · Thủ quỹ</span>
-            <button onClick={logout} className="border border-white/50 px-2 py-0.5 text-[11px] font-semibold text-white">
+            <button onClick={logout} className="rounded-md border border-white/50 px-2 py-0.5 text-[11px] font-semibold text-white">
               Thoát
             </button>
           </div>
@@ -143,7 +141,7 @@ export default function TreasurerLayout() {
                 to={it.to}
                 end={it.end}
                 className={({ isActive }) =>
-                  "whitespace-nowrap border px-2.5 py-1 text-xs " +
+                  "whitespace-nowrap rounded-md border px-2.5 py-1 text-xs " +
                   (isActive
                     ? "border-white bg-white font-semibold text-[var(--brand-900)]"
                     : "border-white/30 text-white/85")

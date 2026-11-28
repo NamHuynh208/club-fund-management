@@ -72,7 +72,7 @@ export default function Home() {
                 />
                 <div className="grid gap-5 p-5 md:grid-cols-[auto_1fr]">
                   {inv.qr_payload && (
-                    <div className="mx-auto border border-[var(--border)] bg-white p-3">
+                    <div className="mx-auto rounded-lg border border-[var(--border)] bg-white p-3">
                       <QRCodeSVG value={inv.qr_payload} size={190} marginSize={0} />
                       <p className="mt-2 text-center text-[11px] text-[var(--muted)]">
                         Mở app ngân hàng → quét QR
