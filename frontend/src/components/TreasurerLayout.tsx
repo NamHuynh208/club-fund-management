@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
 import { api, goToPortal } from "../lib/api";
-import { getConfig } from "../lib/config";
 import { Spinner } from "./ui";
 
 type NavItem = { to: string; label: string; end?: boolean; badgeKey?: "review" };
@@ -72,19 +71,19 @@ export default function TreasurerLayout() {
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-[var(--brand-900)] text-white md:flex">
-        <Link to="/" className="flex items-center gap-2.5 border-b border-white/15 px-4 py-4 no-underline text-white">
-          <img src="/logo-white.png" alt="" className="h-8 w-8" />
-          <span className="text-xs font-bold uppercase leading-tight tracking-wide">
-            {getConfig().name}
-            <span className="block text-[10px] font-medium text-white/60 normal-case">Khu thủ quỹ</span>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-blue-100 bg-white shadow-xl md:flex">
+        <Link to="/" className="flex h-16 items-center gap-3 border-b border-blue-100 px-4 no-underline">
+          <img src="/logo-blue.png" alt="USCC" className="h-8 w-auto" />
+          <span className="text-sm font-bold leading-tight text-blue-950">
+            Quỹ CLB
+            <span className="block text-xs font-medium text-gray-500">Khu thủ quỹ</span>
           </span>
         </Link>
 
         <nav className="flex-1 overflow-y-auto py-3">
           {NAV.map((group) => (
             <div key={group.section} className="mb-3">
-              <div className="px-4 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white/45">
+              <div className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
                 {group.section}
               </div>
               {group.items.map((it) => (
@@ -95,8 +94,8 @@ export default function TreasurerLayout() {
                   className={({ isActive }) =>
                     "mx-2 flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm " +
                     (isActive
-                      ? "bg-white/15 font-semibold"
-                      : "text-white/80 hover:bg-white/10 hover:text-white")
+                      ? "bg-gradient-to-r from-blue-600 to-blue-700 font-semibold text-white shadow-md"
+                      : "text-gray-700 hover:bg-blue-50")
                   }
                 >
                   <span>{it.label}</span>
@@ -111,13 +110,13 @@ export default function TreasurerLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-white/15 px-4 py-3 text-xs text-white/70">
-          <div className="truncate font-semibold text-white">{me.full_name}</div>
+        <div className="border-t border-blue-100 px-4 py-3 text-xs text-gray-500">
+          <div className="truncate text-sm font-medium text-gray-700">{me.full_name}</div>
           <div className="mt-2 flex gap-2">
-            <Link to="/" className="rounded-md border border-white/40 px-2 py-1 no-underline text-white hover:bg-white hover:text-[var(--brand-900)]">
+            <Link to="/" className="rounded-full border border-blue-200 px-3 py-1 font-semibold text-blue-800 no-underline hover:bg-blue-50">
               Trang của tôi
             </Link>
-            <button onClick={logout} className="rounded-md border border-white/40 px-2 py-1 hover:bg-white hover:text-[var(--brand-900)]">
+            <button onClick={logout} className="rounded-full px-3 py-1 font-semibold text-red-600 hover:bg-red-50">
               Đăng xuất
             </button>
           </div>
@@ -127,10 +126,12 @@ export default function TreasurerLayout() {
       {/* Nội dung */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Nav di động */}
-        <div className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--brand-900)] px-3 py-2 md:hidden">
+        <div className="sticky top-0 z-10 bg-[#E1EEFF] px-3 py-2 shadow-lg md:hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wide text-white">{getConfig().name} · Thủ quỹ</span>
-            <button onClick={logout} className="rounded-md border border-white/50 px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="flex items-center gap-2 text-sm font-bold text-blue-950">
+              <img src="/logo-blue.png" alt="USCC" className="h-7 w-auto" /> Thủ quỹ
+            </span>
+            <button onClick={logout} className="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">
               Thoát
             </button>
           </div>
@@ -143,8 +144,8 @@ export default function TreasurerLayout() {
                 className={({ isActive }) =>
                   "whitespace-nowrap rounded-md border px-2.5 py-1 text-xs " +
                   (isActive
-                    ? "border-white bg-white font-semibold text-[var(--brand-900)]"
-                    : "border-white/30 text-white/85")
+                    ? "border-blue-700 bg-blue-700 font-semibold text-white"
+                    : "border-blue-200 bg-white text-blue-900")
                 }
               >
                 {it.label}

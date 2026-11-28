@@ -91,12 +91,15 @@ code, .mono {
   font-family: var(--mono);
 }
 
-a {
-  color: var(--brand-700);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+/* Trong @layer base để class Tailwind (no-underline, text-*) ghi đè được */
+@layer base {
+  a {
+    color: var(--brand-700);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  a:hover { color: var(--brand-900); }
 }
-a:hover { color: var(--brand-900); }
 
 /* ---------- Form ---------- */
 input, select, textarea, button {
