@@ -25,12 +25,12 @@ function MonthlyChart({ data }: { data: Overview["monthly"] }) {
             <div
               className="w-full max-w-6 bg-[var(--brand-700)]"
               style={{ height: `${Math.max(2, (d.collected / max) * 100)}%` }}
-              title={`Thu: ${vnd(d.collected)}`}
+              title={`Collected: ${vnd(d.collected)}`}
             />
             <div
               className="w-full max-w-6 bg-[#94a3b8]"
               style={{ height: `${Math.max(2, (d.spent / max) * 100)}%` }}
-              title={`Chi: ${vnd(d.spent)}`}
+              title={`Spent: ${vnd(d.spent)}`}
             />
           </div>
           <span className="text-[11px] font-semibold text-[var(--muted)]">{month(d.month)}</span>
@@ -76,10 +76,10 @@ export default function Dashboard() {
             right={
               <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-3 w-3 bg-[var(--brand-700)]" /> Thu
+                  <span className="inline-block h-3 w-3 bg-[var(--brand-700)]" /> Collected
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-3 w-3 bg-[#94a3b8]" /> Chi
+                  <span className="inline-block h-3 w-3 bg-[#94a3b8]" /> Spent
                 </span>
               </div>
             }
@@ -100,7 +100,7 @@ export default function Dashboard() {
               <Link to="/thu-quy/dang-ky" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
                 <span className="text-sm font-medium">Applications to review</span>
                 <span className="num border border-[var(--border)] px-2 py-0.5 text-sm font-bold text-[var(--muted)]">
-                  xem
+                  View
                 </span>
               </Link>
               <div className="flex items-center justify-between px-5 py-3.5">

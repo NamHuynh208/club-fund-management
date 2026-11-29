@@ -76,7 +76,8 @@ def overview(request):
         **fund_summary(),
         "review_count": BankTransaction.objects.filter(status__in=OPEN).count(),
         "unpaid_count": Invoice.objects.filter(status=Invoice.Status.PENDING).count(),
-        "member_count": User.objects.filter(is_active=True, role=User.Role.MEMBER).count(),
+        # The same people as the Members page: a treasurer is a club member and pays fees too.
+        "member_count": User.objects.filter(is_active=True).count(),
         "monthly": _monthly_stats(),
     }
 
@@ -113,6 +114,8 @@ def periods(request):
 
 @router.post("/periods")
 def new_period(request, data: PeriodIn):
+    if data.due_date < timezone.localdate():  # Vietnam date (TIME_ZONE)
+        raise HttpError(400, "The due date cannot be in the past")
     ids = None
     if data.member_ids is not None:
         ids = list(set(data.member_ids))

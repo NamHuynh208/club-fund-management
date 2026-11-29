@@ -117,14 +117,15 @@ export default function Members() {
                     </td>
                     <td>
                       {m.role === "treasurer" ? <Badge tone="ok">Treasurer</Badge> : "Member"}
+                      {!m.is_active && <> <Badge tone="bad">Locked</Badge></>}
                     </td>
                     <td className="text-right">
                       <button
-                        className="text-sm underline"
+                        className="text-sm border border-[var(--border)] px-2 py-1 font-semibold text-[var(--brand-800)] hover:bg-[var(--brand-50)] disabled:opacity-50"
                         disabled={update.isPending}
                         onClick={() => update.mutate({ id: m.id, is_active: !m.is_active })}
                       >
-                        {m.is_active ? "Active — lock" : "Locked — unlock"}
+                        {m.is_active ? "Lock" : "Unlock"}
                       </button>
                     </td>
                   </tr>

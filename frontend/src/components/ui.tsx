@@ -18,7 +18,7 @@ export function Button({
     primary: "bg-[var(--brand-700)] border-[var(--brand-700)] text-white hover:bg-[var(--brand-800)] hover:border-[var(--brand-800)]",
     outline: "bg-white border-[var(--brand-700)] text-[var(--brand-800)] hover:bg-[var(--brand-50)]",
     danger: "bg-white border-[#b33636] text-[#8c1d1d] hover:bg-[var(--bad-bg)]",
-    ghost: "bg-transparent border-transparent text-[var(--brand-800)] hover:bg-[var(--brand-50)] underline underline-offset-2",
+    ghost: "bg-transparent border-transparent text-[var(--brand-800)] hover:bg-[var(--brand-50)]",
     dark: "bg-[var(--brand-900)] border-[var(--brand-900)] text-white hover:bg-black",
   };
   return (

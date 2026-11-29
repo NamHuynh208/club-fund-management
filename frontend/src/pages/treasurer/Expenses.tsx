@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { Button, Card, CardHeader, Empty, ErrorText, Field, Input, PageHeader, Spinner, StatCard } from "../../components/ui";
-import { vnd } from "../../lib/format";
+import { count, day, today, vnd } from "../../lib/format";
 
 type Expense = { id: number; amount: number; reason: string; spent_at: string };
 type Summary = { collected: number; spent: number; balance: number };
@@ -14,7 +14,7 @@ export default function Expenses() {
     queryFn: () => api("/treasurer/expenses"),
   });
 
-  const empty = { amount: "", reason: "", spent_at: new Date().toISOString().slice(0, 10) };
+  const empty = { amount: "", reason: "", spent_at: today() };
   const [form, setForm] = useState(empty);
   const [confirmId, setConfirmId] = useState<number | null>(null);
 
@@ -121,7 +121,7 @@ export default function Expenses() {
                   <tbody>
                     {data.items.map((e) => (
                       <tr key={e.id}>
-                        <td className="num whitespace-nowrap">{new Date(e.spent_at).toLocaleDateString("en-GB")}</td>
+                        <td className="num whitespace-nowrap">{day(e.spent_at)}</td>
                         <td>{e.reason}</td>
                         <td className="num text-right font-bold">{vnd(e.amount)}</td>
                         <td className="text-right">
@@ -150,7 +150,7 @@ export default function Expenses() {
                 </table>
               </div>
               <p className="border-t border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]">
-                {data.items.length} expenses · {vnd(summary?.spent ?? 0)}
+                {count(data.items.length, "expense")} · {vnd(summary?.spent ?? 0)}
               </p>
             </Card>
           )}

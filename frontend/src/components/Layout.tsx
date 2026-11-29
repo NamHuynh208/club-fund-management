@@ -31,6 +31,11 @@ export default function Layout({ children, wide = false }: { children: ReactNode
           </Link>
           {me && (
             <div className="flex items-center gap-3 text-sm">
+              {me.role === "treasurer" && (
+                <Link to="/thu-quy" className="font-semibold text-blue-800 no-underline hover:underline">
+                  Treasurer
+                </Link>
+              )}
               <span className="hidden font-medium text-blue-950 sm:inline">{me.full_name}</span>
               <button
                 onClick={logout}

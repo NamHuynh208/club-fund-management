@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { Button, Card, CardHeader, ErrorText, Field, Input, PageHeader, Spinner } from "../../components/ui";
-import { vnd } from "../../lib/format";
+import { day, dt, vnd } from "../../lib/format";
 
 type Detail = {
   id: number;
@@ -86,7 +86,7 @@ export default function PeriodDetail() {
         title={data.name}
         sub={
           <>
-            Due <b>{new Date(data.due_date).toLocaleDateString("en-GB")}</b> · {vnd(data.amount)} / person · Paid{" "}
+            Due <b>{day(data.due_date)}</b> · {vnd(data.amount)} / person · Paid{" "}
             <b>
               {paidCount}/{data.invoices.length}
             </b>
@@ -193,7 +193,7 @@ export default function PeriodDetail() {
                   <td>
                     {i.status === "paid" ? (
                       <span className="num text-[var(--brand-700)]">
-                        Paid {i.paid_at ? new Date(i.paid_at).toLocaleString("en-GB") : ""}
+                        Paid {i.paid_at ? dt(i.paid_at) : ""}
                       </span>
                     ) : i.status === "pending" ? (
                       <span className="text-[var(--warn-fg)]">Unpaid</span>
@@ -204,10 +204,10 @@ export default function PeriodDetail() {
                   <td className="space-x-2 whitespace-nowrap text-right text-sm">
                     {i.status === "pending" && (
                       <>
-                        <button className="underline" disabled={cash.isPending} onClick={() => cash.mutate(i.id)}>
+                        <button className="border border-[var(--border)] px-2 py-1 font-semibold text-[var(--brand-800)] hover:bg-[var(--brand-50)] disabled:opacity-50" disabled={cash.isPending} onClick={() => cash.mutate(i.id)}>
                           Received in cash
                         </button>
-                        <button className="underline" disabled={cancel.isPending} onClick={() => cancel.mutate(i.id)}>
+                        <button className="border border-[var(--border)] px-2 py-1 font-semibold text-[var(--brand-800)] hover:bg-[var(--brand-50)] disabled:opacity-50" disabled={cancel.isPending} onClick={() => cancel.mutate(i.id)}>
                           Cancel invoice
                         </button>
                       </>

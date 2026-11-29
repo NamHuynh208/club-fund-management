@@ -149,7 +149,7 @@ class OverviewTests(TreasurerBase):
         self.assertEqual(r["collected"], 50_000)
         self.assertEqual(r["spent"], 20_000)
         self.assertEqual(r["balance"], 30_000)
-        self.assertEqual(r["member_count"], 1)
+        self.assertEqual(r["member_count"], 2)  # treasurer + member
         self.assertTrue(any(m["collected"] == 50_000 for m in r["monthly"]))
 
     def test_overview_forbidden_for_member(self):
@@ -202,6 +202,12 @@ class MembersTests(TreasurerBase):
 
 
 class PeriodTests(TreasurerBase):
+    def test_new_period_refuses_past_due_date(self):
+        r = self.post_json("/api/treasurer/periods", {
+            "name": "Old", "amount": 50_000, "due_date": str(timezone.localdate() - timedelta(days=1)), "member_ids": None})
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(FeePeriod.objects.filter(name="Old").exists())
+
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_create_period_and_remind(self):
         r = self.post_json("/api/treasurer/periods", {

@@ -3,8 +3,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { api } from "../lib/api";
 import Layout from "../components/Layout";
 import CopyButton from "../components/CopyButton";
-import { Card, CardHeader, Empty, InvoiceStatusBadge, StatCard } from "../components/ui";
-import { day, vnd } from "../lib/format";
+import { Badge, Card, CardHeader, Empty, InvoiceStatusBadge, StatCard } from "../components/ui";
+import { count, day, dt, overdue, vnd } from "../lib/format";
 
 type Invoice = {
   id: number;
@@ -50,7 +50,7 @@ export default function Home() {
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">Dues to pay</h2>
-          {pending.length > 0 && <span className="label-caps">{pending.length} items</span>}
+          {pending.length > 0 && <span className="label-caps">{count(pending.length, "item")}</span>}
         </div>
 
         {pending.length === 0 ? (
@@ -68,7 +68,7 @@ export default function Home() {
                       Due <b>{day(inv.due_date)}</b> · <span className="num font-bold text-[var(--brand-800)]">{vnd(inv.amount)}</span>
                     </>
                   }
-                  right={<InvoiceStatusBadge status={inv.status} />}
+                  right={<span className="flex gap-1.5">{overdue(inv.due_date) && <Badge tone="bad">Overdue</Badge>}<InvoiceStatusBadge status={inv.status} /></span>}
                 />
                 <div className="grid gap-5 p-5 md:grid-cols-[auto_1fr]">
                   {inv.qr_payload && (
@@ -139,7 +139,7 @@ export default function Home() {
                   <tr key={i.id}>
                     <td className="font-medium">{i.period}</td>
                     <td className="num text-right font-bold">{vnd(i.amount)}</td>
-                    <td className="num text-right text-[var(--muted)]">{new Date(i.paid_at!).toLocaleString("en-GB")}</td>
+                    <td className="num text-right text-[var(--muted)]">{dt(i.paid_at!)}</td>
                   </tr>
                 ))}
               </tbody>

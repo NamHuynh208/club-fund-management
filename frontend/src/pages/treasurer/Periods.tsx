@@ -5,8 +5,8 @@ import { api } from "../../lib/api";
 import MemberPicker from "../../components/MemberPicker";
 
 type Member = { id: number; full_name: string; email: string; is_active?: boolean };
-import { Button, Card, CardHeader, Empty, ErrorText, Field, Input, PageHeader, Spinner } from "../../components/ui";
-import { vnd } from "../../lib/format";
+import { Badge, Button, Card, CardHeader, Empty, ErrorText, Field, Input, PageHeader, Spinner } from "../../components/ui";
+import { day, overdue, today, vnd } from "../../lib/format";
 
 type Period = { id: number; name: string; amount: number; due_date: string; total: number; paid: number };
 
@@ -93,6 +93,7 @@ export default function Periods() {
               <Input
                 required
                 type="date"
+                min={today()}
                 value={form.due_date}
                 onChange={(e) => setForm({ ...form, due_date: e.target.value })}
               />
@@ -161,7 +162,10 @@ export default function Periods() {
                             {p.name}
                           </Link>
                         </td>
-                        <td className="num whitespace-nowrap">{new Date(p.due_date).toLocaleDateString("en-GB")}</td>
+                        <td className="num whitespace-nowrap">
+                          {day(p.due_date)}
+                          {overdue(p.due_date) && p.paid < p.total && <> <Badge tone="bad">Overdue</Badge></>}
+                        </td>
                         <td className="num text-right">{vnd(p.amount)}</td>
                         <td className="num text-center">
                           {p.paid}/{p.total}
