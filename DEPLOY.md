@@ -193,6 +193,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tunnel 
 
 Với tunnel: để `SITE_ADDRESS=` trống, `X_FORWARDED_PROTO=https` (mặc định).
 
+Để trang thủ quỹ mở được ngay trong Portal (mục "Fund" ở thanh bên Portal), đặt `PORTAL_ORIGIN=https://<tên miền Portal>` trong `.env.prod`; để trống thì không trang nào khác nhúng được Quỹ.
+
 ### 7b. Caddy trực tiếp (mở cổng 80/443, DNS trỏ thẳng về VPS)
 
 Trong `.env.prod` đặt:

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { api, goToPortal } from "../lib/api";
 import { Spinner } from "./ui";
 
@@ -32,9 +33,17 @@ const NAV: { section: string; items: NavItem[] }[] = [
   },
 ];
 
+/** Inside the Portal (its "Fund" pages frame this app) the Portal's sidebar replaces ours. */
+const EMBEDDED = typeof window !== "undefined" && window.self !== window.top;
+
 /** Khung khu thủ quỹ: sidebar xanh đậm + vùng nội dung. Tự chặn người không phải thủ quỹ. */
 export default function TreasurerLayout() {
   const qc = useQueryClient();
+  const location = useLocation();
+  useEffect(() => {
+    // Tell the Portal which page is open so its address bar and sidebar follow. A path is not sensitive.
+    if (EMBEDDED) window.parent.postMessage({ type: "uscc-fund:navigate", path: location.pathname + location.search }, "*");
+  }, [location.pathname, location.search]);
   const { data: me, isLoading, error } = useQuery({
     queryKey: ["me"],
     queryFn: () => api<{ full_name: string; role: string }>("/me"),
@@ -67,6 +76,14 @@ export default function TreasurerLayout() {
   const badges: Record<string, number> = {
     review: ov?.review_count ?? 0,
   };
+
+  if (EMBEDDED) {
+    return (
+      <main className="w-full px-4 py-6">
+        <Outlet />
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen">

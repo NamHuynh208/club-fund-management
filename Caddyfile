@@ -10,6 +10,10 @@
 {$SITE_ADDRESS::80} {
 	encode gzip zstd
 
+	# Only this app and the club Portal (its "Fund" pages) may show these pages in a frame.
+	# PORTAL_ORIGIN: the Portal's address, e.g. https://portal.example.org (empty: no other site may frame it).
+	header Content-Security-Policy "frame-ancestors 'self' {$PORTAL_ORIGIN}"
+
 	# API Django, trang admin và file tĩnh -> backend
 	handle /api/* {
 		reverse_proxy backend:8000 {
