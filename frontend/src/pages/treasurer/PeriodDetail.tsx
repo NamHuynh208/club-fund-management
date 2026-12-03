@@ -110,7 +110,7 @@ export default function PeriodDetail() {
 
       <ErrorText>{err}</ErrorText>
       {remind.isSuccess && (
-        <p className="mb-4 border-l-4 border-[var(--brand-700)] bg-[var(--brand-50)] px-3 py-2 text-sm">
+        <p className="mb-4 rounded-md border border-[var(--brand-200)] bg-[var(--brand-50)] px-3 py-2 text-sm" role="status">
           Reminders sent to {remind.data?.sent}/{remind.data?.total} unpaid members.
         </p>
       )}

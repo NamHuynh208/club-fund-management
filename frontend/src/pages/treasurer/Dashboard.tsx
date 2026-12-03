@@ -51,10 +51,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="mb-5">
-        <p className="label-caps">Treasurer</p>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-      </div>
+      <h1 className="mb-5 text-2xl font-bold tracking-tight">Dashboard</h1>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Fund balance" value={vnd(data.balance)} hint="Opening + collected − spent" tone="ok" />
@@ -93,13 +90,13 @@ export default function Dashboard() {
             <div className="divide-y divide-[var(--border)]">
               <Link to="/thu-quy/giao-dich" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
                 <span className="text-sm font-medium">Pending transactions</span>
-                <span className={`num border px-2 py-0.5 text-sm font-bold ${data.review_count > 0 ? "border-[var(--warn-fg)] bg-[var(--warn-bg)] text-[var(--warn-fg)]" : "border-[var(--border)] text-[var(--muted)]"}`}>
+                <span className={`num rounded-md border px-2 py-0.5 text-sm font-bold ${data.review_count > 0 ? "border-[var(--warn-fg)] bg-[var(--warn-bg)] text-[var(--warn-fg)]" : "border-[var(--border)] text-[var(--muted)]"}`}>
                   {data.review_count}
                 </span>
               </Link>
               <Link to="/thu-quy/dang-ky" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
                 <span className="text-sm font-medium">Applications to review</span>
-                <span className="num border border-[var(--border)] px-2 py-0.5 text-sm font-bold text-[var(--muted)]">
+                <span className="num rounded-md border border-[var(--border)] px-2 py-0.5 text-sm font-bold text-[var(--muted)]">
                   View
                 </span>
               </Link>

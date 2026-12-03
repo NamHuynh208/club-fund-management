@@ -35,6 +35,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
 
 /** Inside the Portal (its "Fund" pages frame this app) the Portal's sidebar replaces ours. */
 const EMBEDDED = typeof window !== "undefined" && window.self !== window.top;
+if (EMBEDDED) document.documentElement.setAttribute("data-embedded", "");
 
 /** Khung khu thủ quỹ: sidebar xanh đậm + vùng nội dung. Tự chặn người không phải thủ quỹ. */
 export default function TreasurerLayout() {
@@ -44,6 +45,15 @@ export default function TreasurerLayout() {
     // Tell the Portal which page is open so its address bar and sidebar follow. A path is not sensitive.
     if (EMBEDDED) window.parent.postMessage({ type: "uscc-fund:navigate", path: location.pathname + location.search }, "*");
   }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!EMBEDDED) return;
+    // The Portal sizes the frame to the page, so only the Portal scrolls (no scrollbar inside a scrollbar).
+    const report = () => window.parent.postMessage({ type: "uscc-fund:height", height: document.body.offsetHeight }, "*");
+    const observer = new ResizeObserver(report);
+    observer.observe(document.body);
+    report();
+    return () => observer.disconnect();
+  }, []);
   const { data: me, isLoading, error } = useQuery({
     queryKey: ["me"],
     queryFn: () => api<{ full_name: string; role: string }>("/me"),
@@ -80,16 +90,17 @@ export default function TreasurerLayout() {
   if (EMBEDDED) {
     // The Portal shows one "Fund" item; these tabs move between the treasurer pages.
     return (
-      <div className="w-full">
-        <nav aria-label="Treasurer pages" className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-blue-100 bg-white px-4 py-2">
+      <div className="w-full px-1 pb-8 pt-1">
+        {/* The Portal's own tab style (Email campaigns): a white pill bar, the open page filled in blue. */}
+        <nav aria-label="Treasurer pages" className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
           {NAV.flatMap((g) => g.items).map((it) => (
             <NavLink
               key={it.to}
               to={it.to}
               end={it.end}
               className={({ isActive }) =>
-                "whitespace-nowrap rounded-md px-3 py-1.5 text-sm no-underline " +
-                (isActive ? "bg-blue-700 font-semibold text-white" : "text-gray-700 hover:bg-blue-50")
+                "whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold no-underline transition-colors " +
+                (isActive ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")
               }
             >
               {it.label}
@@ -97,7 +108,7 @@ export default function TreasurerLayout() {
             </NavLink>
           ))}
         </nav>
-        <main className="px-4 py-6">
+        <main className="pt-6">
           <Outlet />
         </main>
       </div>

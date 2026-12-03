@@ -34,7 +34,6 @@ export default function Home() {
   return (
     <Layout wide>
       <div className="mb-6">
-        <p className="label-caps">Member Page</p>
         <h1 className="text-2xl font-bold tracking-tight">Hello, {me.full_name}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Your transfer code: <code className="bg-[var(--brand-50)] px-1.5 py-0.5 font-bold text-[var(--brand-800)]">{me.transfer_code}</code>

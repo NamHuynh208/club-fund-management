@@ -13,7 +13,8 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const base =
-    "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold border transition-colors select-none disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-px";
+    // Same shape as the Portal's buttons: h-9, rounded-md, medium weight, a soft focus ring.
+    "inline-flex h-9 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium whitespace-nowrap transition-colors select-none outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--brand-600)]/40 disabled:opacity-50 disabled:cursor-not-allowed";
   const styles: Record<Variant, string> = {
     primary: "bg-[var(--brand-700)] border-[var(--brand-700)] text-white hover:bg-[var(--brand-800)] hover:border-[var(--brand-800)]",
     outline: "bg-white border-[var(--brand-700)] text-[var(--brand-800)] hover:bg-[var(--brand-50)]",
@@ -29,7 +30,7 @@ export function Button({
 }
 
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`rounded-lg bg-white border border-[var(--border)] shadow-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-xl bg-white border border-[var(--border)] shadow-sm ${className}`}>{children}</div>;
 }
 
 export function CardHeader({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
@@ -55,17 +56,18 @@ export function StatCard({
   hint?: ReactNode;
   tone?: "default" | "ok" | "warn" | "bad";
 }) {
+  // The tone colours the value (a warning reads as a warning), never a stripe down the card.
   const tones = {
-    default: "border-l-[var(--brand-700)]",
-    ok: "border-l-[var(--brand-600)]",
-    warn: "border-l-[#c98a12]",
-    bad: "border-l-[#b33636]",
+    default: "text-[var(--text)]",
+    ok: "text-[var(--brand-700)]",
+    warn: "text-[var(--warn-fg)]",
+    bad: "text-[var(--bad-fg)]",
   } as const;
   return (
-    <div className={`rounded-lg border border-[var(--border)] border-l-4 bg-white px-4 py-3.5 shadow-sm ${tones[tone]}`}>
-      <div className="label-caps">{label}</div>
-      <div className="num mt-1 text-xl font-bold tracking-tight">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-[var(--muted)]">{hint}</div>}
+    <div className="rounded-xl border border-[var(--border)] bg-white px-5 py-4 shadow-sm">
+      <div className="text-sm font-medium text-[var(--muted)]">{label}</div>
+      <div className={`num mt-1 text-2xl font-semibold tracking-tight ${tones[tone]}`}>{value}</div>
+      {hint && <div className="mt-1 text-xs text-[var(--muted)]">{hint}</div>}
     </div>
   );
 }
@@ -73,14 +75,14 @@ export function StatCard({
 type BadgeTone = "ok" | "warn" | "bad" | "mute" | "brand";
 export function Badge({ tone = "mute", children }: { tone?: BadgeTone; children: ReactNode }) {
   const tones: Record<BadgeTone, string> = {
-    ok: "bg-[var(--ok-bg)] text-[var(--ok-fg)] border-[var(--ok-fg)]",
-    warn: "bg-[var(--warn-bg)] text-[var(--warn-fg)] border-[var(--warn-fg)]",
-    bad: "bg-[var(--bad-bg)] text-[var(--bad-fg)] border-[var(--bad-fg)]",
-    mute: "bg-[var(--mute-bg)] text-[var(--mute-fg)] border-[var(--mute-fg)]",
-    brand: "bg-[var(--brand-100)] text-[var(--brand-900)] border-[var(--brand-900)]",
+    ok: "bg-[var(--ok-bg)] text-[var(--ok-fg)]",
+    warn: "bg-[var(--warn-bg)] text-[var(--warn-fg)]",
+    bad: "bg-[var(--bad-bg)] text-[var(--bad-fg)]",
+    mute: "bg-[var(--mute-bg)] text-[var(--mute-fg)]",
+    brand: "bg-[var(--brand-100)] text-[var(--brand-900)]",
   };
   return (
-    <span className={`inline-block border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -94,7 +96,7 @@ export const InvoiceStatusBadge = ({ status }: { status: string }) =>
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="label-caps block mb-1.5">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-[var(--text)]">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-[var(--muted)]">{hint}</span>}
     </label>
@@ -111,7 +113,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-dashed border-[var(--border)] bg-white px-6 py-10 text-center text-sm text-[var(--muted)]">
+    <div className="rounded-xl border border-dashed border-[var(--border)] bg-white px-6 py-10 text-center text-sm text-[var(--muted)]">
       {children}
     </div>
   );
@@ -120,7 +122,7 @@ export function Empty({ children }: { children: ReactNode }) {
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p className="border-l-4 border-[#b33636] bg-[var(--bad-bg)] px-3 py-2 text-sm text-[var(--bad-fg)]">
+    <p className="rounded-md border border-[#f3c4c4] bg-[var(--bad-bg)] px-3 py-2 text-sm text-[var(--bad-fg)]" role="alert">
       {children}
     </p>
   );
