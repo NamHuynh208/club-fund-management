@@ -17,13 +17,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
       { to: "/thu-quy/ky", label: "Periods" },
       { to: "/thu-quy/giao-dich", label: "Pending Transactions", badgeKey: "review" },
       { to: "/thu-quy/lich-su", label: "Transaction History" },
-    ],
-  },
-  {
-    section: "Fund & Members",
-    items: [
-      { to: "/thu-quy/chi-tieu", label: "Expenses" },
-      { to: "/thu-quy/chuyen-di", label: "Outgoing Transfers" },
       { to: "/thu-quy/thanh-vien", label: "Members" },
     ],
   },

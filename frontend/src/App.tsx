@@ -9,8 +9,6 @@ import Periods from "./pages/treasurer/Periods";
 import PeriodDetail from "./pages/treasurer/PeriodDetail";
 import Transactions from "./pages/treasurer/Transactions";
 import History from "./pages/treasurer/History";
-import Expenses from "./pages/treasurer/Expenses";
-import Outflows from "./pages/treasurer/Outflows";
 import Members from "./pages/treasurer/Members";
 import Audit from "./pages/treasurer/Audit";
 
@@ -35,8 +33,6 @@ export default function App() {
           <Route path="/thu-quy/ky/:id" element={<PeriodDetail />} />
           <Route path="/thu-quy/giao-dich" element={<Transactions />} />
           <Route path="/thu-quy/lich-su" element={<History />} />
-          <Route path="/thu-quy/chi-tieu" element={<Expenses />} />
-          <Route path="/thu-quy/chuyen-di" element={<Outflows />} />
           <Route path="/thu-quy/thanh-vien" element={<Members />} />
           <Route path="/thu-quy/nhat-ky" element={<Audit />} />
         </Route>
