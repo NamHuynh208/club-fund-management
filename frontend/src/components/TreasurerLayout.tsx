@@ -78,10 +78,29 @@ export default function TreasurerLayout() {
   };
 
   if (EMBEDDED) {
+    // The Portal shows one "Fund" item; these tabs move between the treasurer pages.
     return (
-      <main className="w-full px-4 py-6">
-        <Outlet />
-      </main>
+      <div className="w-full">
+        <nav aria-label="Treasurer pages" className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-blue-100 bg-white px-4 py-2">
+          {NAV.flatMap((g) => g.items).map((it) => (
+            <NavLink
+              key={it.to}
+              to={it.to}
+              end={it.end}
+              className={({ isActive }) =>
+                "whitespace-nowrap rounded-md px-3 py-1.5 text-sm no-underline " +
+                (isActive ? "bg-blue-700 font-semibold text-white" : "text-gray-700 hover:bg-blue-50")
+              }
+            >
+              {it.label}
+              {it.badgeKey && badges[it.badgeKey] > 0 ? ` (${badges[it.badgeKey]})` : ""}
+            </NavLink>
+          ))}
+        </nav>
+        <main className="px-4 py-6">
+          <Outlet />
+        </main>
+      </div>
     );
   }
 
