@@ -6,7 +6,7 @@ import hashlib, hmac, json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 secret = os.environ["SEPAY_WEBHOOK_SECRET"]
-host = os.environ["DJANGO_ALLOWED_HOSTS"].split(",")[0].strip()
+host = (os.environ.get("ALLOWED_HOSTS") or os.environ.get("DJANGO_ALLOWED_HOSTS") or "localhost").split(",")[0].strip()
 content = sys.argv[1] if len(sys.argv) > 1 else "test khong co ma"
 amount = int(sys.argv[2]) if len(sys.argv) > 2 else 50000
 tx_id = int(sys.argv[3]) if len(sys.argv) > 3 else int(time.time())
