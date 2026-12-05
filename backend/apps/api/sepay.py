@@ -1,6 +1,8 @@
+import hashlib
 import hmac
 import json
 import logging
+import time
 from datetime import datetime
 
 from django.conf import settings
@@ -14,9 +16,12 @@ from apps.payments.services import record_transaction
 log = logging.getLogger(__name__)
 router = Router(tags=["webhooks"])
 
+# SePay ký kèm thời điểm gửi; lệch quá 5 phút coi như gửi lại (replay).
+MAX_CLOCK_SKEW_SECONDS = 300
+
 
 def _parse_when(s: str):
-    """Pay2S gửi 'YYYY-MM-DD HH:mm:ss'; phòng hờ ngân hàng chỉ trả ngày."""
+    """SePay gửi 'YYYY-MM-DD HH:mm:ss' theo giờ Việt Nam; phòng hờ ngân hàng chỉ trả ngày."""
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
         try:
             return timezone.make_aware(datetime.strptime(s.strip(), fmt))
@@ -25,58 +30,76 @@ def _parse_when(s: str):
     return timezone.now()
 
 
-@router.post("/pay2s", auth=None)
-def pay2s_webhook(request):
-    token = settings.PAY2S_WEBHOOK_TOKEN
-    if not token:
-        raise HttpError(503, "PAY2S_WEBHOOK_TOKEN is not configured")
+def _authorized(request, secret: str, now: float) -> bool:
+    """Nhận một trong hai kiểu xác thực của SePay, cùng một khóa:
+    - HMAC-SHA256: X-SePay-Timestamp + X-SePay-Signature = "sha256=" + hex(HMAC(khóa, "<timestamp>.<body thô>"))
+    - API Key: Authorization: Apikey <khóa>
+    """
+    key = secret.encode()
+    signature = request.headers.get("X-SePay-Signature", "")
+    stamp = request.headers.get("X-SePay-Timestamp", "")
+    if signature or stamp:
+        if not stamp.isdigit() or abs(now - int(stamp)) > MAX_CLOCK_SKEW_SECONDS:
+            return False
+        expected = hmac.new(key, stamp.encode() + b"." + request.body, hashlib.sha256).hexdigest()
+        got = signature[7:] if signature[:7].lower() == "sha256=" else signature
+        return hmac.compare_digest(got.strip().lower().encode(), expected.encode())
 
-    # 1) Xác thực: Pay2S gửi header "Authorization: Bearer <token webhook>"
     auth = request.headers.get("Authorization", "")
-    got = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
-    if not got or not hmac.compare_digest(got.encode(), token.encode()):
-        log.warning("Pay2S 401: có header Authorization=%s", bool(auth))  # không ghi token ra log
+    got = auth[7:].strip() if auth[:7].lower() == "apikey " else ""
+    return bool(got) and hmac.compare_digest(got.encode(), key)
+
+
+@router.post("/sepay", auth=None)
+def sepay_webhook(request):
+    secret = settings.SEPAY_WEBHOOK_SECRET
+    if not secret:
+        raise HttpError(503, "SEPAY_WEBHOOK_SECRET is not configured")
+    if not _authorized(request, secret, time.time()):
+        log.warning("SePay 401: có chữ ký=%s, có Authorization=%s",
+                    bool(request.headers.get("X-SePay-Signature")), bool(request.headers.get("Authorization")))
         raise HttpError(401, "Unauthorized")
 
     try:
-        payload = json.loads(request.body)
+        it = json.loads(request.body)
     except ValueError:
         raise HttpError(400, "Invalid JSON")
-    txs = payload.get("transactions") if isinstance(payload, dict) else None
-    if not isinstance(txs, list):
-        raise HttpError(400, "Missing transactions array")
+    if not isinstance(it, dict):
+        raise HttpError(400, "Expected one transaction object")
 
-    # 2) Mỗi request có thể chứa nhiều giao dịch
-    for it in txs:
-        if not isinstance(it, dict):
-            continue
-        amount, tx_id = it.get("transferAmount"), it.get("id")
-        if tx_id is None or not isinstance(amount, (int, float)) or amount <= 0:
-            continue
-        kind = str(it.get("transferType") or "").upper()
-        when = _parse_when(it.get("transactionDate") or "")
-        content = it.get("content") or ""
-        raw = json.dumps(it, ensure_ascii=False)[:2000]
-        key = f"pay2s-{tx_id}"
+    # Mỗi request là một giao dịch. Thiếu id/số tiền thì bỏ qua nhưng vẫn trả success để SePay không gửi lại mãi.
+    amount, tx_id = it.get("transferAmount"), it.get("id")
+    if tx_id is None or isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+        log.warning("SePay payload thiếu id hoặc số tiền")
+        return {"success": True}
 
-        if kind == "IN":
-            # Tiền VÀO: đối soát với hóa đơn
-            tx, created = record_transaction(
-                dedupe_key=key,
-                amount=int(amount),
-                content=content,
-                occurred_at=when,
-                source=BankTransaction.Source.PAY2S,
-                raw=raw,
-            )
-            log.info("Pay2S tx %s %s -> %s", tx_id, "mới" if created else "trùng", tx.status)
-        elif kind == "OUT":
-            # Tiền RA: chỉ lưu để thủ quỹ xem và ghi chú (Pay2S không gửi tên người nhận)
-            _, created = BankOutflow.objects.get_or_create(
-                dedupe_key=key,
-                defaults=dict(amount=int(amount), content=content[:500],
-                              occurred_at=when, raw=raw),
-            )
-            log.info("Pay2S outflow %s %s", tx_id, "mới" if created else "trùng")
-    # Pay2S retry tới 5 lần nếu không nhận 200 + success true. Trùng/không khớp vẫn trả success.
+    kind = str(it.get("transferType") or "").lower()
+    when = _parse_when(str(it.get("transactionDate") or ""))
+    content = str(it.get("content") or "")
+    # SePay tự nhận diện mã thanh toán (nếu đã cấu hình tiền tố) vào "code"; thêm vào nội dung nếu ngân hàng làm mất.
+    code = it.get("code")
+    if isinstance(code, str) and code and code.upper() not in content.upper():
+        content = f"{code} {content}".strip()
+    raw = json.dumps(it, ensure_ascii=False)[:2000]
+    key = f"sepay-{tx_id}"
+
+    if kind == "in":
+        # Tiền VÀO: đối soát với hóa đơn
+        tx, created = record_transaction(
+            dedupe_key=key,
+            amount=int(amount),
+            content=content,
+            occurred_at=when,
+            source=BankTransaction.Source.SEPAY,
+            raw=raw,
+        )
+        log.info("SePay tx %s %s -> %s", tx_id, "mới" if created else "trùng", tx.status)
+    elif kind == "out":
+        # Tiền RA: chỉ lưu để thủ quỹ xem và ghi chú
+        _, created = BankOutflow.objects.get_or_create(
+            dedupe_key=key,
+            defaults=dict(amount=int(amount), content=content[:500], occurred_at=when, raw=raw),
+        )
+        log.info("SePay outflow %s %s", tx_id, "mới" if created else "trùng")
+    # SePay chỉ coi là thành công khi nhận 200 + {"success": true}. Trùng/không khớp vẫn trả success.
     return {"success": True}

@@ -1,7 +1,7 @@
 # Quỹ CLB — Quản lý quỹ câu lạc bộ
 
 Web app quản lý quỹ CLB: thu hội phí theo kỳ, sinh mã QR chuyển khoản riêng cho
-từng thành viên, tự động đối soát tiền vào qua **Pay2S webhook**, ghi khoản chi,
+từng thành viên, tự động đối soát tiền vào qua **SePay webhook**, ghi khoản chi,
 duyệt thành viên mới và ghi nhật ký mọi thao tác.
 
 Giao diện tiếng Việt, thiết kế phẳng sắc cạnh (không bo góc, không gradient),
@@ -24,7 +24,7 @@ Backend chuyển cookie `uscc_session` sang `GET /api/v1/session` của Portal; 
 chưa có thì tự tạo thành viên. Thủ quỹ = tài khoản có quyền `fund:manage` (hoặc
 Root Admin) trong Portal. Cấu hình: các biến `PORTAL_*` trong `.env.example`.
 
-**Tự động** — webhook Pay2S (xác thực Bearer token) tự khớp tiền vào theo mã
+**Tự động** — webhook SePay (chữ ký HMAC-SHA256 hoặc API Key) tự khớp tiền vào theo mã
 chuyển khoản; chống trùng giao dịch; email xác nhận.
 
 ## Chạy thử trong 5 phút (dev)

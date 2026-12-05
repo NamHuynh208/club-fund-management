@@ -11,13 +11,13 @@ Web app quản lý quỹ câu lạc bộ (thu hội phí, chi tiêu, đối soá
 
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
-| `backend/` | Django 5 + django-ninja + PostgreSQL 16 | API, đăng nhập qua Portal CLB (SSO), đối soát giao dịch, webhook Pay2S |
+| `backend/` | Django 5 + django-ninja + PostgreSQL 16 | API, đăng nhập qua Portal CLB (SSO), đối soát giao dịch, webhook SePay |
 | `frontend/` | React 19 + Vite 8 + Tailwind 4 + TypeScript | SPA cho thành viên và thủ quỹ |
 | `Caddyfile`, `Dockerfile.web` | Caddy 2 | Phục vụ SPA + reverse proxy `/api`, `/admin`, `/static` |
 | `docker-compose.prod.yml` | Docker Compose | Bộ chạy production: db + backend + web (+ cloudflared tùy chọn) |
 | `docker-compose.yml` | Docker Compose | Bộ chạy dev (kèm Mailpit xem email giả) |
 
-Luồng tiền vào: ngân hàng → **Pay2S** (webhook) → tự khớp với hóa đơn theo
+Luồng tiền vào: ngân hàng → **SePay** (webhook) → tự khớp với hóa đơn theo
 `mã chuyển khoản` (QUYxxxxxx) của từng thành viên → email xác nhận.
 
 Trang cho con người:
@@ -97,7 +97,7 @@ Các giá trị bắt buộc phải đổi so với mẫu:
 | `PORTAL_LOGIN_URL`, `PORTAL_LOGOUT_URL` | `https://accounts.<ten-mien-clb>/login` và `/logout` |
 | `PORTAL_API_KEY` | trùng `PORTAL_FUND_APP_API_KEY` bên Portal (nút đồng bộ thành viên) |
 | `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` | in trên QR chuyển khoản |
-| `PAY2S_WEBHOOK_TOKEN` | nếu dùng Pay2S (mục 6) |
+| `SEPAY_WEBHOOK_SECRET` | nếu dùng SePay (mục 6) |
 | `TUNNEL_TOKEN` | nếu dùng Cloudflare Tunnel (mục 7a) |
 
 > ⚠️ Tên biến phải đúng là `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`
@@ -156,21 +156,25 @@ xem trang thành viên có QR → xóa kỳ thu nếu cần.
 
 ---
 
-## 6. Đối soát ngân hàng — cấu hình Pay2S (webhook)
+## 6. Đối soát ngân hàng — cấu hình SePay (webhook)
 
-1. Đăng ký Pay2S (https://pay2s.vn), liên kết tài khoản ngân hàng của quỹ.
-2. Dashboard Pay2S → **Webhook** → thêm endpoint:
-   `https://ten-mien/api/webhooks/pay2s`
-3. Đặt **token xác thực** cho webhook (Pay2S gửi kèm header
-   `Authorization: Bearer <token>`), chép đúng token đó vào biến
-   `PAY2S_WEBHOOK_TOKEN` trong `.env.prod`, rồi:
+1. Đăng ký SePay (https://my.sepay.vn), liên kết tài khoản ngân hàng của quỹ.
+2. my.sepay.vn → **Webhooks** → **Thêm webhook**:
+   - Sự kiện: **Có tiền vào** (chọn thêm tiền ra nếu muốn thủ quỹ thấy cả khoản chi).
+   - URL: `https://ten-mien/api/webhooks/sepay`, kiểu nội dung `application/json`.
+   - **Bảo mật**: chọn **HMAC-SHA256** (khuyên dùng; SePay gửi `X-SePay-Timestamp` và
+     `X-SePay-Signature: sha256=...`) hoặc **API Key** (SePay gửi `Authorization: Apikey <khóa>`).
+   - Bật **Tự động gửi lại khi server trả lỗi**.
+3. Chép Secret Key (HMAC) hoặc API Key vào biến `SEPAY_WEBHOOK_SECRET` trong `.env.prod`, rồi:
    `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d`
-4. Kiểm thử token từ trong VPS:
+4. Kiểm thử khóa từ trong VPS (script ký HMAC như SePay):
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -e PAY2S_WEBHOOK_TOKEN=$(grep PAY2S_WEBHOOK_TOKEN .env.prod | cut -d= -f2) backend   python send_pay2s_test.py "test khong co ma" 50000 999123
+docker compose -f docker-compose.prod.yml exec -e SEPAY_WEBHOOK_SECRET=$(grep SEPAY_WEBHOOK_SECRET .env.prod | cut -d= -f2) backend   python send_sepay_test.py "test khong co ma" 50000 999123
 # mong đợi: 200 {"success": true}
 ```
+
+Có thể bấm **Gửi thử** ngay trong trang webhook của SePay.
 
 Giao dịch test sẽ xuất hiện ở trang **Giao dịch chờ** (trạng thái "chưa khớp")
 — thủ quỹ bấm **Bỏ qua** để dọn. Tiền vào có mã QUYxxxxxx + đúng số tiền sẽ
@@ -232,8 +236,8 @@ Volume quan trọng duy nhất: `quy-prod_pgdata` (toàn bộ dữ liệu ứng 
 | `curl /health` trả `db: down` | db chưa healthy — `docker compose ... logs db` |
 | Đăng nhập không nhận được email | Xem `docker compose ... logs backend` khi gửi mã; sai `EMAIL_*`; SPF/DNS của miền gửi |
 | Lỗi CSRF (403) khi đăng nhập | `CSRF_TRUSTED_ORIGINS` thiếu/khai báo sai scheme (`https://` bắt buộc khi qua HTTPS) |
-| Webhook Pay2S 401 | Sai `PAY2S_WEBHOOK_TOKEN` (so lại token webhook trong dashboard Pay2S) |
-| Webhook Pay2S 503 | Chưa đặt `PAY2S_WEBHOOK_TOKEN` trong `.env.prod` |
+| Webhook SePay 401 | Sai `SEPAY_WEBHOOK_SECRET` (so lại khóa trong mục Bảo mật của webhook), hoặc đồng hồ máy chủ lệch quá 5 phút khi dùng HMAC |
+| Webhook SePay 503 | Chưa đặt `SEPAY_WEBHOOK_SECRET` trong `.env.prod` |
 | Vào tên miền bị 502 | backend chưa dậy — `logs backend`; đợi migrate xong |
 | Đổi `.env.prod` mà không hiệu lực | Phải `up -d` lại (recreate), không dùng `restart` |
 | Quên mật khẩu admin | Magic link qua email là đường đăng nhập chính; hoặc `createsuperuser` tài khoản mới |
@@ -286,7 +290,7 @@ quy-clb/
 │   ├── apps/accounts/         <- User (email đăng nhập, transfer_code), LoginToken, RegistrationRequest
 │   ├── apps/funds/            <- FeePeriod, Invoice, Expense, AuditLog, VietQR, dịch vụ
 │   ├── apps/payments/         <- BankTransaction, BankOutflow, đối soát, nhập sao kê CSV, lọc email IMAP
-│   └── apps/api/              <- REST (ninja): api.py, treasurer.py, extra.py, pay2s.py (webhook), tests.py
+│   └── apps/api/              <- REST (ninja): api.py, treasurer.py, extra.py, sepay.py (webhook), tests.py
 └── frontend/
     ├── src/lib/               <- api.ts (fetch+CSRF), config.ts (clubconfig.json), format.ts
     ├── src/components/        <- ui.tsx (hệ component), Layout, TreasurerLayout, MemberPicker, CopyButton
@@ -307,7 +311,7 @@ chủ đạo) rồi build lại — không cần đụng code.
 - [ ] Tạo được thủ quỹ đầu tiên (`createsuperuser`) và đăng nhập bằng mã email
 - [ ] Email gửi đến hộp thư thật (kiểm tra logs backend không có lỗi SMTP)
 - [ ] QR chuyển khoản hiện đúng số TK + tên + số tiền + mã nội dung
-- [ ] Pay2S webhook trả 200 với test có token (mục 6)
+- [ ] SePay webhook trả 200 với bản thử có chữ ký (mục 6)
 - [ ] HTTPS hoạt động (tunnel hoặc Caddy direct)
 - [ ] Cron backup `pg_dump` đã đặt
 - [ ] Đã xóa/đổi các mật khẩu mẫu nếu từng đưa zip cho ai đó

@@ -133,8 +133,8 @@ def expenses_create(request, data: ExpenseIn):
 from .treasurer import router as treasurer_router
 api.add_router("/treasurer", treasurer_router)
 
-from .pay2s import router as pay2s_router
-api.add_router("/webhooks", pay2s_router)
+from .sepay import router as sepay_router
+api.add_router("/webhooks", sepay_router)
 
 from .extra import router as extra_router
 api.add_router("/treasurer", extra_router)

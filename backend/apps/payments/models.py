@@ -8,8 +8,9 @@ class BankTransaction(models.Model):
         EMAIL = "email", "Bank e-mail"
         STATEMENT = "statement", "Statement"
         MANUAL = "manual", "Manual / cash"
-        CASSO = "casso", "Casso"  # dữ liệu cũ, trước khi chuyển sang Pay2S
-        PAY2S = "pay2s", "Pay2S"
+        CASSO = "casso", "Casso"  # dữ liệu cũ
+        PAY2S = "pay2s", "Pay2S"  # dữ liệu cũ, trước khi chuyển sang SePay
+        SEPAY = "sepay", "SePay"
 
     class Status(models.TextChoices):
         MATCHED = "matched", "Matched"
@@ -38,7 +39,7 @@ class BankTransaction(models.Model):
 
 
 class BankOutflow(models.Model):
-    """Giao dịch tiền RA khỏi tài khoản ngân hàng của quỹ (do Pay2S gửi về)."""
+    """Giao dịch tiền RA khỏi tài khoản ngân hàng của quỹ (do SePay gửi về)."""
     dedupe_key = models.CharField(max_length=64, unique=True)
     amount = models.PositiveBigIntegerField()
     content = models.CharField(max_length=500, blank=True)

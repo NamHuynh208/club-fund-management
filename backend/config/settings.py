@@ -264,4 +264,5 @@ EMAIL_HOST = env("EMAIL_HOST", default="mailpit")
 EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="quy@localhost")
 
-PAY2S_WEBHOOK_TOKEN = env("PAY2S_WEBHOOK_TOKEN", default="")
+# Khóa webhook SePay: Secret Key (HMAC) hoặc API Key, tùy kiểu xác thực chọn trong dashboard SePay.
+SEPAY_WEBHOOK_SECRET = env("SEPAY_WEBHOOK_SECRET", default="")

@@ -1,6 +1,9 @@
 """Test cho toàn bộ API chính: đăng nhập qua Portal, kỳ thu, giao dịch,
-Pay2S webhook và các endpoint mới (members, expenses, audit, history, remind)."""
+SePay webhook và các endpoint mới (members, expenses, audit, history, remind)."""
+import hashlib
+import hmac
 import json
+import time
 from datetime import date, timedelta
 from unittest import mock
 
@@ -286,19 +289,19 @@ class TransactionTests(TreasurerBase):
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_auto_match_by_transfer_code(self):
         tx, created = record_transaction(
-            dedupe_key="pay2s-1", amount=50_000,
+            dedupe_key="sepay-1", amount=50_000,
             content=f"chuyen tien {self.member.transfer_code} cho quy",
-            occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
+            occurred_at=timezone.now(), source=BankTransaction.Source.SEPAY)
         self.assertTrue(created)
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.status, Invoice.Status.PAID)
         self.assertEqual(tx.status, BankTransaction.Status.MATCHED)
 
     def test_dedupe_same_key(self):
-        t1, c1 = record_transaction(dedupe_key="pay2s-9", amount=1_000, content="QUYABC123",
-                                    occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
-        t2, c2 = record_transaction(dedupe_key="pay2s-9", amount=1_000, content="QUYABC123",
-                                    occurred_at=timezone.now(), source=BankTransaction.Source.PAY2S)
+        t1, c1 = record_transaction(dedupe_key="sepay-9", amount=1_000, content="QUYABC123",
+                                    occurred_at=timezone.now(), source=BankTransaction.Source.SEPAY)
+        t2, c2 = record_transaction(dedupe_key="sepay-9", amount=1_000, content="QUYABC123",
+                                    occurred_at=timezone.now(), source=BankTransaction.Source.SEPAY)
         self.assertTrue(c1)
         self.assertFalse(c2)
         self.assertEqual(t1.pk, t2.pk)
@@ -335,54 +338,77 @@ class TransactionTests(TreasurerBase):
         self.assertEqual(self.invoice.status, Invoice.Status.PAID)
 
 
-@override_settings(PAY2S_WEBHOOK_TOKEN="test-key-123", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class Pay2sWebhookTests(TestCase):
+@override_settings(SEPAY_WEBHOOK_SECRET="test-key-123", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class SepayWebhookTests(TestCase):
     def setUp(self):
         self.c = Client()
 
-    def _payload(self, amount=50_000, tx_id=1, content="nap tien", kind="IN"):
-        return {"transactions": [{
-            "id": tx_id, "gateway": "ACB",
+    def _payload(self, amount=50_000, tx_id=1, content="nap tien", kind="in", code=None):
+        return {
+            "id": tx_id, "gateway": "Vietcombank",
             "transactionDate": timezone.localtime().strftime("%Y-%m-%d %H:%M:%S"),
-            "transactionNumber": f"REF{tx_id}", "accountNumber": "000",
-            "content": content, "transferType": kind, "transferAmount": amount,
-            "checksum": "x",
-        }]}
+            "accountNumber": "000", "subAccount": "", "code": code, "content": content,
+            "transferType": kind, "description": content, "transferAmount": amount,
+            "accumulated": 0, "referenceCode": f"REF{tx_id}",
+        }
 
-    def _post(self, payload, token="test-key-123"):
-        return self.c.post("/api/webhooks/pay2s", data=json.dumps(payload),
-                           content_type="application/json",
-                           HTTP_AUTHORIZATION=f"Bearer {token}")
+    def _signed(self, payload, key="test-key-123", stamp=None, tamper=False):
+        body = json.dumps(payload).encode()
+        stamp = str(int(time.time()) if stamp is None else stamp)
+        sig = hmac.new(key.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+        return self.c.post("/api/webhooks/sepay", data=body + (b" " if tamper else b""), content_type="application/json",
+                           HTTP_X_SEPAY_TIMESTAMP=stamp, HTTP_X_SEPAY_SIGNATURE=f"sha256={sig}")
 
-    def test_valid_token_creates_tx(self):
-        r = self._post(self._payload(tx_id=777))
+    def _apikey(self, payload, key="test-key-123"):
+        return self.c.post("/api/webhooks/sepay", data=json.dumps(payload), content_type="application/json",
+                           HTTP_AUTHORIZATION=f"Apikey {key}")
+
+    def test_hmac_signature_creates_tx(self):
+        r = self._signed(self._payload(tx_id=777))
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json(), {"success": True})
-        tx = BankTransaction.objects.get(dedupe_key="pay2s-777")
-        self.assertEqual(tx.source, BankTransaction.Source.PAY2S)
+        tx = BankTransaction.objects.get(dedupe_key="sepay-777")
+        self.assertEqual(tx.source, BankTransaction.Source.SEPAY)
 
-    def test_invalid_token_401(self):
-        r = self._post(self._payload(tx_id=778), token="sai-key")
-        self.assertEqual(r.status_code, 401)
-        self.assertFalse(BankTransaction.objects.filter(dedupe_key="pay2s-778").exists())
+    def test_api_key_creates_tx(self):
+        r = self._apikey(self._payload(tx_id=781))
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(BankTransaction.objects.filter(dedupe_key="sepay-781").exists())
 
-    def test_missing_transactions_400(self):
-        r = self._post({"data": {}})
+    def test_bad_credentials_401(self):
+        for r in (self._signed(self._payload(tx_id=778), key="sai-key"),
+                  self._signed(self._payload(tx_id=778), tamper=True),
+                  self._signed(self._payload(tx_id=778), stamp=int(time.time()) - 301),
+                  self._apikey(self._payload(tx_id=778), key="sai-key"),
+                  self.c.post("/api/webhooks/sepay", data=json.dumps(self._payload(tx_id=778)), content_type="application/json")):
+            self.assertEqual(r.status_code, 401)
+        self.assertFalse(BankTransaction.objects.filter(dedupe_key="sepay-778").exists())
+
+    @override_settings(SEPAY_WEBHOOK_SECRET="")
+    def test_unconfigured_503(self):
+        self.assertEqual(self._apikey(self._payload(tx_id=782), key="").status_code, 503)
+
+    def test_not_an_object_400(self):
+        r = self._signed([self._payload()])
         self.assertEqual(r.status_code, 400)
 
     def test_out_becomes_outflow(self):
-        r = self._post(self._payload(amount=200_000, tx_id=779, kind="OUT"))
+        r = self._signed(self._payload(amount=200_000, tx_id=779, kind="out"))
         self.assertEqual(r.status_code, 200)
-        o = BankOutflow.objects.get(dedupe_key="pay2s-779")
+        o = BankOutflow.objects.get(dedupe_key="sepay-779")
         self.assertEqual(o.amount, 200_000)
-        self.assertFalse(BankTransaction.objects.filter(dedupe_key="pay2s-779").exists())
+        self.assertFalse(BankTransaction.objects.filter(dedupe_key="sepay-779").exists())
 
     def test_duplicate_webhook_idempotent(self):
         p = self._payload(tx_id=780)
-        self._post(p)
-        r2 = self._post(p)
+        self._signed(p)
+        r2 = self._signed(p)
         self.assertEqual(r2.status_code, 200)
-        self.assertEqual(BankTransaction.objects.filter(dedupe_key="pay2s-780").count(), 1)
+        self.assertEqual(BankTransaction.objects.filter(dedupe_key="sepay-780").count(), 1)
+
+    def test_code_kept_when_bank_drops_it(self):
+        self._signed(self._payload(tx_id=783, content="chuyen tien", code="QUYABC123"))
+        self.assertIn("QUYABC123", BankTransaction.objects.get(dedupe_key="sepay-783").content)
 
 
 class AuditListTests(TreasurerBase):
