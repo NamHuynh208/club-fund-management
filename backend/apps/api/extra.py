@@ -1,20 +1,15 @@
 import logging
 from datetime import date
 
-from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
-from django.core.validators import validate_email
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from ninja import Field, Router, Schema
 from ninja.errors import HttpError
 from ninja.security import SessionAuth
 
-from apps.accounts import services as acc
-from apps.accounts.models import RegistrationRequest, User
+from apps.accounts.models import User
+from apps.accounts.portal_sso import fetch_portal_roster, sync_roster
 from apps.funds.audit import log as audit
 from apps.funds.models import Expense, FeePeriod, Invoice
 from apps.payments.models import BankOutflow
@@ -31,15 +26,9 @@ class TreasurerAuth(SessionAuth):
 
 
 router = Router(auth=TreasurerAuth(), tags=["treasurer-extra"])   # gắn vào /treasurer
-public_router = Router(tags=["public"])                            # gắn vào /auth
 
 
 # ---------- Schemas ----------
-class RegisterIn(Schema):
-    email: str
-    full_name: str
-    note: str = ""
-
 class PeriodUpdateIn(Schema):
     name: str = Field(..., min_length=1, max_length=120)
     amount: int = Field(..., gt=0)
@@ -49,84 +38,21 @@ class NoteIn(Schema):
     note: str = ""
 
 class MemberUpdateIn(Schema):
-    role: str | None = None          # "member" | "treasurer"
+    role: str | None = None          # không còn sửa ở đây: vai trò thủ quỹ cấp trong Portal (quyền fund:manage)
     is_active: bool | None = None
 
 
-# ---------- Công khai: đăng ký thành viên ----------
-@public_router.post("/register", auth=None)
-def register(request, data: RegisterIn):
-    if acc.hit_limit(f"register-ip:{acc.client_ip(request)}", 5, 600):
-        raise HttpError(429, "Bạn gửi quá nhiều lần, hãy thử lại sau ít phút.")
-
-    email = data.email.strip().lower()
-    name = " ".join(data.full_name.split())
+# ---------- Thủ quỹ: đồng bộ thành viên từ Portal ----------
+@router.post("/members/sync")
+def members_sync(request):
+    """Thành viên do Portal CLB quản lý; nút này kéo danh sách nhiệm kỳ hiện tại về để lập kỳ thu."""
     try:
-        validate_email(email)
-    except ValidationError:
-        raise HttpError(400, "Email không hợp lệ.")
-    if not (2 <= len(name) <= 120):
-        raise HttpError(400, "Họ tên cần từ 2 đến 120 ký tự.")
-
-    # Đã là thành viên hoặc đã có đơn chờ thì không tạo thêm, nhưng vẫn trả kết quả giống nhau
-    exists = (User.objects.filter(email__iexact=email).exists()
-              or RegistrationRequest.objects.filter(email=email, status="pending").exists())
-    if not exists:
-        try:
-            RegistrationRequest.objects.create(email=email, full_name=name, note=data.note.strip()[:300])
-        except IntegrityError:
-            pass
-    return {"ok": True}
-
-
-# ---------- Thủ quỹ: duyệt đơn đăng ký ----------
-@router.get("/registrations")
-def registrations(request):
-    qs = RegistrationRequest.objects.filter(status="pending").order_by("created_at")
-    return {
-        "pending": qs.count(),
-        "items": [{"id": r.id, "full_name": r.full_name, "email": r.email,
-                   "note": r.note, "created_at": r.created_at} for r in qs],
-    }
-
-
-def _notify_approved(user):
-    try:
-        send_mail(
-            "Đơn đăng ký Quỹ CLB đã được duyệt",
-            f"Chào {user.full_name},\n\nĐơn đăng ký của bạn đã được duyệt. "
-            f"Hãy đăng nhập bằng email này tại: {settings.FRONTEND_URL}/login",
-            None, [user.email],
-        )
-    except Exception:
-        log.exception("Gửi email báo duyệt thất bại")
-
-
-@router.post("/registrations/{rid}/approve")
-def approve_registration(request, rid: int):
-    with transaction.atomic():
-        r = get_object_or_404(RegistrationRequest.objects.select_for_update(), pk=rid, status="pending")
-        if User.objects.filter(email__iexact=r.email).exists():
-            raise HttpError(400, "Email này đã có trong danh sách thành viên. Hãy bấm Từ chối để dọn đơn.")
-        u = User.objects.create_user(r.email, full_name=r.full_name)
-        r.status = RegistrationRequest.Status.APPROVED
-        r.reviewed_by = request.user
-        r.reviewed_at = timezone.now()
-        r.save(update_fields=["status", "reviewed_by", "reviewed_at"])
-        audit(request.user, "member.approve", f"user={u.pk} request={r.pk}")
-    _notify_approved(u)
-    return {"id": u.id}
-
-
-@router.post("/registrations/{rid}/reject")
-def reject_registration(request, rid: int):
-    r = get_object_or_404(RegistrationRequest, pk=rid, status="pending")
-    r.status = RegistrationRequest.Status.REJECTED
-    r.reviewed_by = request.user
-    r.reviewed_at = timezone.now()
-    r.save(update_fields=["status", "reviewed_by", "reviewed_at"])
-    audit(request.user, "member.reject", f"request={r.pk}")
-    return {"ok": True}
+        result = sync_roster(fetch_portal_roster())
+    except (OSError, RuntimeError, ValueError):
+        log.exception("Đồng bộ thành viên từ Portal thất bại")
+        raise HttpError(502, "Không lấy được danh sách thành viên từ Portal.")
+    audit(request.user, "member.sync", f"created={result['created']} updated={result['updated']}")
+    return result
 
 
 # ---------- Thủ quỹ: sửa / xóa kỳ thu ----------
@@ -198,16 +124,13 @@ def outflow_note(request, oid: int, data: NoteIn):
 # ---------- Thủ quỹ: quản lý thành viên ----------
 @router.post("/members/{uid}/update")
 def member_update(request, uid: int, data: MemberUpdateIn):
-    """Đổi vai trò hoặc khóa/mở tài khoản. Không được tự sửa tài khoản của chính mình."""
+    """Khóa/mở tài khoản ở Quỹ. Không được tự sửa tài khoản của chính mình."""
     if uid == request.user.pk:
         raise HttpError(400, "Không thể sửa tài khoản của chính bạn.")
+    if data.role is not None:
+        raise HttpError(400, "Vai trò thủ quỹ được cấp trong Portal CLB (quyền fund:manage).")
     u = get_object_or_404(User, pk=uid)
     changed = []
-    if data.role is not None:
-        if data.role not in User.Role.values:
-            raise HttpError(400, "Vai trò không hợp lệ.")
-        u.role = data.role
-        changed.append(f"role={data.role}")
     if data.is_active is not None:
         u.is_active = data.is_active
         changed.append(f"active={data.is_active}")

@@ -12,7 +12,7 @@ class MemberCreationForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.set_unusable_password()   # thành viên chỉ đăng nhập bằng magic link
+        user.set_unusable_password()   # thành viên đăng nhập qua Portal CLB
         if commit:
             user.save()
         return user

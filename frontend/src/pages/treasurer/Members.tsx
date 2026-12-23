@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import CopyButton from "../../components/CopyButton";
-import { Badge, Card, Empty, ErrorText, Input, PageHeader, Spinner } from "../../components/ui";
+import { Badge, Button, Card, Empty, ErrorText, Input, PageHeader, Spinner } from "../../components/ui";
 import { vnd } from "../../lib/format";
 
 type Member = {
@@ -25,12 +25,17 @@ export default function Members() {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, ...body }: { id: number; role?: string; is_active?: boolean }) =>
+    mutationFn: ({ id, ...body }: { id: number; is_active: boolean }) =>
       api(`/treasurer/members/${id}/update`, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["members"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
     },
+  });
+
+  const sync = useMutation({
+    mutationFn: () => api<{ created: number; updated: number; total: number }>("/treasurer/members/sync", { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["members"] }),
   });
 
   const members = (data?.members ?? []).filter(
@@ -44,10 +49,21 @@ export default function Members() {
     <div>
       <PageHeader
         title="Thành viên"
-        sub="Quản lý vai trò, khóa tài khoản và xem mã chuyển khoản của từng người."
+        sub="Danh sách lấy từ Portal CLB (nhiệm kỳ hiện tại). Vai trò thủ quỹ cấp trong Portal bằng quyền fund:manage."
       />
 
-      <ErrorText>{update.error?.message}</ErrorText>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
+          {sync.isPending ? "Đang đồng bộ…" : "Đồng bộ thành viên từ Portal"}
+        </Button>
+        {sync.data && (
+          <span className="text-sm text-[var(--muted)]">
+            Thêm {sync.data.created}, cập nhật {sync.data.updated} / {sync.data.total} người.
+          </span>
+        )}
+      </div>
+
+      <ErrorText>{update.error?.message || sync.error?.message}</ErrorText>
 
       <div className="mb-4">
         <Input
@@ -100,15 +116,7 @@ export default function Members() {
                       )}
                     </td>
                     <td>
-                      <select
-                        className="w-auto !py-1 text-sm"
-                        value={m.role}
-                        disabled={update.isPending}
-                        onChange={(e) => update.mutate({ id: m.id, role: e.target.value })}
-                      >
-                        <option value="member">Thành viên</option>
-                        <option value="treasurer">Thủ quỹ</option>
-                      </select>
+                      {m.role === "treasurer" ? <Badge tone="ok">Thủ quỹ</Badge> : "Thành viên"}
                     </td>
                     <td className="text-right">
                       <button
@@ -125,7 +133,7 @@ export default function Members() {
             </table>
           </div>
           <p className="border-t border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]">
-            Khóa tài khoản = người đó không đăng nhập được và không nằm trong "tất cả thành viên" khi tạo kỳ thu mới.
+            Khóa = người đó vẫn đăng nhập Portal nhưng không vào được Quỹ, và không nằm trong "tất cả thành viên" khi tạo kỳ thu mới.
           </p>
         </Card>
       )}

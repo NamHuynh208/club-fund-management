@@ -13,7 +13,7 @@ class UserManager(BaseUserManager):
         if password:
             user.set_password(password)
         else:
-            user.set_unusable_password()   # thành viên chỉ đăng nhập bằng magic link
+            user.set_unusable_password()   # thành viên đăng nhập qua Portal CLB
         user.save(using=self._db)
         return user
 

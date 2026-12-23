@@ -2,7 +2,6 @@ import csv
 from datetime import date
 
 from django.conf import settings
-from django.contrib.auth import login, logout
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
@@ -14,8 +13,6 @@ from ninja import File, NinjaAPI, Schema, UploadedFile
 from ninja.errors import HttpError
 from ninja.security import django_auth
 
-from apps.accounts import services as acc
-from apps.accounts.models import User
 from apps.funds.audit import log as audit
 from apps.funds.models import Expense, FeePeriod, Invoice
 from apps.funds.qr import vietqr_payload
@@ -35,20 +32,6 @@ def need_treasurer(request):
 
 
 # ---------- Schemas ----------
-class EmailIn(Schema):
-    email: str
-    portal: str = "member"
-
-class TokenIn(Schema):
-    token: str
-    portal: str = "member"
-
-class CodeIn(Schema):
-    email: str
-    code: str
-    portal: str = "member"
-
- 
 class ExpenseIn(Schema):
     amount: int
     reason: str
@@ -67,40 +50,10 @@ def csrf(request):
     return _csrf_view(request)
 
 
-@api.post("/auth/request", auth=None)
-def auth_request(request, data: EmailIn):
-    if not acc.hit_limit(f"login-ip:{acc.client_ip(request)}", 10, 600):
-        acc.issue_login(data.email, request, data.portal)
-    return {"ok": True}          # luôn trả giống nhau
-
-
-@api.post("/auth/verify-link", auth=None)
-def verify_link(request, data: TokenIn):
-    lt = acc.find_by_token(data.token)
-    # Kiểm tra vai trò TRƯỚC khi dùng token
-    if lt and acc.can_use_portal(lt.user, data.portal) and acc.consume(lt):
-        login(request, lt.user)
-        return {"ok": True, "next": acc.landing(data.portal)}
-    raise HttpError(400, "Liên kết không hợp lệ hoặc đã hết hạn")
-
-
-@api.post("/auth/verify-code", auth=None)
-def verify_code(request, data: CodeIn):
-    user = User.objects.filter(email__iexact=data.email, is_active=True).first()
-    if not user or not acc.can_use_portal(user, data.portal):
-        raise HttpError(400, "Mã không đúng hoặc đã hết hạn")
-    lt = acc.check_code(user, data.code.strip())
-    if lt and acc.consume(lt):
-        login(request, lt.user)
-        return {"ok": True, "next": acc.landing(data.portal)}
-    raise HttpError(400, "Mã không đúng hoặc đã hết hạn")
-
-
-# ---------- Thành viên ----------
-@api.post("/auth/logout")
-def do_logout(request):
-    logout(request)
-    return {"ok": True}
+@api.get("/auth/config", auth=None)
+def auth_config(request):
+    """Đăng nhập/đăng xuất nằm ở Portal CLB (dùng chung mọi app); frontend chuyển trình duyệt tới đây."""
+    return {"login_url": settings.PORTAL_LOGIN_URL, "logout_url": settings.PORTAL_LOGOUT_URL}
 
 
 @api.get("/me")
@@ -180,9 +133,8 @@ def expenses_create(request, data: ExpenseIn):
 from .treasurer import router as treasurer_router
 api.add_router("/treasurer", treasurer_router)
 
-from .casso import router as casso_router
-api.add_router("/webhooks", casso_router)
+from .pay2s import router as pay2s_router
+api.add_router("/webhooks", pay2s_router)
 
-from .extra import router as extra_router, public_router
+from .extra import router as extra_router
 api.add_router("/treasurer", extra_router)
-api.add_router("/auth", public_router)

@@ -97,12 +97,6 @@ export default function Dashboard() {
                   {data.review_count}
                 </span>
               </Link>
-              <Link to="/thu-quy/dang-ky" className="flex items-center justify-between px-5 py-3.5 no-underline hover:bg-[var(--brand-50)]">
-                <span className="text-sm font-medium">Đơn đăng ký chờ duyệt</span>
-                <span className="num border border-[var(--border)] px-2 py-0.5 text-sm font-bold text-[var(--muted)]">
-                  xem
-                </span>
-              </Link>
               <div className="flex items-center justify-between px-5 py-3.5">
                 <span className="text-sm font-medium">Hóa đơn chưa đóng</span>
                 <span className="num text-sm font-bold">{data.unpaid_count}</span>

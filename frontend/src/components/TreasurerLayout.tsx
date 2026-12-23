@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
-import { api, post } from "../lib/api";
+import { api, goToPortal } from "../lib/api";
 import { getConfig } from "../lib/config";
 import { Spinner } from "./ui";
 
-type NavItem = { to: string; label: string; end?: boolean; badgeKey?: "review" | "pending_reg" };
+type NavItem = { to: string; label: string; end?: boolean; badgeKey?: "review" };
 
 const NAV: { section: string; items: NavItem[] }[] = [
   {
@@ -25,7 +25,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
       { to: "/thu-quy/chi-tieu", label: "Khoản chi" },
       { to: "/thu-quy/chuyen-di", label: "Tiền chuyển đi" },
       { to: "/thu-quy/thanh-vien", label: "Thành viên" },
-      { to: "/thu-quy/dang-ky", label: "Đơn đăng ký", badgeKey: "pending_reg" },
     ],
   },
   {
@@ -48,12 +47,6 @@ export default function TreasurerLayout() {
     refetchInterval: 60_000,
     retry: false,
   });
-  const { data: reg } = useQuery({
-    queryKey: ["registrations"],
-    queryFn: () => api<{ pending: number }>("/treasurer/registrations"),
-    refetchInterval: 60_000,
-    retry: false,
-  });
 
   if (isLoading) return <Spinner />;
   if (error || !me) return <Navigate to="/login" replace />;
@@ -68,14 +61,12 @@ export default function TreasurerLayout() {
     );
 
   async function logout() {
-    await post("/auth/logout");
     qc.clear();
-    window.location.href = "/login";
+    await goToPortal("logout");
   }
 
   const badges: Record<string, number> = {
     review: ov?.review_count ?? 0,
-    pending_reg: reg?.pending ?? 0,
   };
 
   return (

@@ -11,20 +11,20 @@ Web app quản lý quỹ câu lạc bộ (thu hội phí, chi tiêu, đối soá
 
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
-| `backend/` | Django 5 + django-ninja + PostgreSQL 16 | API, đăng nhập magic-link, đối soát giao dịch, webhook Casso |
+| `backend/` | Django 5 + django-ninja + PostgreSQL 16 | API, đăng nhập qua Portal CLB (SSO), đối soát giao dịch, webhook Pay2S |
 | `frontend/` | React 19 + Vite 8 + Tailwind 4 + TypeScript | SPA cho thành viên và thủ quỹ |
 | `Caddyfile`, `Dockerfile.web` | Caddy 2 | Phục vụ SPA + reverse proxy `/api`, `/admin`, `/static` |
 | `docker-compose.prod.yml` | Docker Compose | Bộ chạy production: db + backend + web (+ cloudflared tùy chọn) |
 | `docker-compose.yml` | Docker Compose | Bộ chạy dev (kèm Mailpit xem email giả) |
 
-Luồng tiền vào: ngân hàng → **Casso** (webhook) → tự khớp với hóa đơn theo
+Luồng tiền vào: ngân hàng → **Pay2S** (webhook) → tự khớp với hóa đơn theo
 `mã chuyển khoản` (QUYxxxxxx) của từng thành viên → email xác nhận.
 
 Trang cho con người:
-- `/login`, `/register`, `/auth/verify` — công khai
+- `/login` — công khai, chuyển sang trang đăng nhập của Portal
 - `/` — trang thành viên (khoản cần đóng, mã QR VietQR, lịch sử)
 - `/thu-quy/*` — khu thủ quỹ (bảng điều khiển, kỳ thu, giao dịch, khoản chi,
-  thành viên, đơn đăng ký, nhật ký)
+  thành viên, nhật ký)
 - `/admin/` — Django admin (chỉ siêu quản trị)
 
 Endpoint kỹ thuật: `GET /health` (JSON, kiểm tra DB).
@@ -91,10 +91,13 @@ Các giá trị bắt buộc phải đổi so với mẫu:
 | `SECRET_KEY` | `python3 -c "import secrets;print(secrets.token_hex(32))"` |
 | `ALLOWED_HOSTS` | tên miền thật (thêm `localhost,127.0.0.1` để tiện gỡ rối) |
 | `CSRF_TRUSTED_ORIGINS` | `https://ten-mien` (đúng scheme, không có `/` cuối) |
-| `FRONTEND_URL` | `https://ten-mien` (dùng trong email magic link) |
-| `EMAIL_*` | SMTP thật (Resend/Brevo/Gmail app password) — bắt buộc vì đăng nhập bằng email |
+| `FRONTEND_URL` | `https://ten-mien` |
+| `EMAIL_*` | SMTP thật (Resend/Brevo/Gmail app password) — gửi nhắc nợ, xác nhận đã đóng |
+| `PORTAL_URL`, `PORTAL_HOST` | backend gọi Portal CLB (`/api/v1/session`); `PORTAL_HOST` = `portal.<ten-mien-clb>` nếu `PORTAL_URL` là địa chỉ nội bộ |
+| `PORTAL_LOGIN_URL`, `PORTAL_LOGOUT_URL` | `https://accounts.<ten-mien-clb>/login` và `/logout` |
+| `PORTAL_API_KEY` | trùng `PORTAL_FUND_APP_API_KEY` bên Portal (nút đồng bộ thành viên) |
 | `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` | in trên QR chuyển khoản |
-| `CASSO_SECURE_KEY` | nếu dùng Casso (mục 6) |
+| `PAY2S_WEBHOOK_TOKEN` | nếu dùng Pay2S (mục 6) |
 | `TUNNEL_TOKEN` | nếu dùng Cloudflare Tunnel (mục 7a) |
 
 > ⚠️ Tên biến phải đúng là `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`
@@ -111,17 +114,22 @@ curl -s http://127.0.0.1/health                    # mong đợi: {"status": "ok
 Backend tự chạy `migrate` + `collectstatic` rồi mới khởi động gunicorn
 (xem `backend/entrypoint.prod.sh`). Caddy phục vụ ở cổng `WEB_PORT` (mặc định 80).
 
-### 4.3. Tạo thủ quỹ đầu tiên (bắt buộc sau khi deploy)
+### 4.3. Đăng nhập chung qua Portal CLB (bắt buộc)
 
-```bash
-docker compose -f docker-compose.prod.yml exec -it backend \
-  python manage.py createsuperuser
-# nhập email + họ tên; tài khoản này là thủ quỹ + vào được /admin
-```
+Quỹ không còn form đăng nhập/đăng ký riêng. Mọi người đăng nhập ở Portal CLB
+(`accounts.<ten-mien-clb>`, thành viên dùng mã 6 số gửi email) rồi được đưa về Quỹ.
 
-Sau đó vào `https://ten-mien/login`, chọn cổng **Thủ quỹ**, nhập email →
-nhận mã 6 số qua email → đăng nhập. Thành viên còn lại tự đăng ký qua
-`/register` và thủ quỹ duyệt trong mục **Đơn đăng ký**.
+- Quỹ **phải** chạy trên subdomain của tên miền CLB (vd `quy.<ten-mien-clb>`) để
+  trình duyệt gửi kèm cookie `uscc_session` của Portal. Tên miền khác (vd
+  `quy.namproj...`) sẽ không đăng nhập được.
+- Bên Portal: thêm `quy` vào `SSO_APP_SUBDOMAINS` (cho phép quay về sau đăng nhập)
+  và đặt `PORTAL_FUND_APP_API_KEY`.
+- Thủ quỹ = tài khoản Portal có quyền `fund:manage` (Root Admin luôn có). Cấp/thu
+  hồi trong Portal; Quỹ cập nhật vai trò ở lần truy cập kế tiếp (cache 30 giây).
+  Tài khoản `createsuperuser` vẫn dùng được cho `/admin`, nhưng vai trò thủ quỹ trên
+  web vẫn lấy theo Portal.
+- Thành viên tự được tạo khi vào Quỹ lần đầu; thủ quỹ bấm **Đồng bộ thành viên từ
+  Portal** (mục Thành viên) để kéo cả danh sách nhiệm kỳ hiện tại trước khi tạo kỳ thu.
 
 ### 4.4. Cập nhật khi có code mới
 
@@ -148,18 +156,19 @@ xem trang thành viên có QR → xóa kỳ thu nếu cần.
 
 ---
 
-## 6. Đối soát ngân hàng — cấu hình Casso (webhook)
+## 6. Đối soát ngân hàng — cấu hình Pay2S (webhook)
 
-1. Đăng ký Casso (https://casso.vn), liên kết tài khoản ngân hàng của quỹ.
-2. Dashboard Casso → **Webhook** → thêm endpoint:
-   `https://ten-mien/api/webhooks/casso`
-3. Sao chép **Secure Key** vào biến `CASSO_SECURE_KEY` trong `.env.prod`, rồi:
+1. Đăng ký Pay2S (https://pay2s.vn), liên kết tài khoản ngân hàng của quỹ.
+2. Dashboard Pay2S → **Webhook** → thêm endpoint:
+   `https://ten-mien/api/webhooks/pay2s`
+3. Đặt **token xác thực** cho webhook (Pay2S gửi kèm header
+   `Authorization: Bearer <token>`), chép đúng token đó vào biến
+   `PAY2S_WEBHOOK_TOKEN` trong `.env.prod`, rồi:
    `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d`
-4. Kiểm thử chữ ký từ trong VPS:
+4. Kiểm thử token từ trong VPS:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -e CASSO_SECURE_KEY=$(grep CASSO_SECURE_KEY .env.prod | cut -d= -f2) backend \
-  python send_casso_test.py "test khong co ma" 50000 999123
+docker compose -f docker-compose.prod.yml exec -e PAY2S_WEBHOOK_TOKEN=$(grep PAY2S_WEBHOOK_TOKEN .env.prod | cut -d= -f2) backend   python send_pay2s_test.py "test khong co ma" 50000 999123
 # mong đợi: 200 {"success": true}
 ```
 
@@ -171,7 +180,7 @@ tự khớp hóa đơn và gửi email xác nhận.
 
 ## 7. HTTPS — hai lựa chọn
 
-### 7a. Cloudflare Tunnel (không mở cổng VPS — đang được dùng cho quy.namprojects.site)
+### 7a. Cloudflare Tunnel (không mở cổng VPS)
 
 1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → sao chép
    token vào `TUNNEL_TOKEN` trong `.env.prod`.
@@ -219,13 +228,14 @@ Volume quan trọng duy nhất: `quy-prod_pgdata` (toàn bộ dữ liệu ứng 
 | Triệu chứng | Nguyên nhân / cách xử lý |
 |---|---|
 | `curl /health` trả `db: down` | db chưa healthy — `docker compose ... logs db` |
-| Đăng nhập không nhận được email | Xem `docker compose ... logs backend` khi gửi mã; sai `EMAIL_*`; SPF/DNS của miền gửi |
+| Đăng nhập xong vẫn bị đẩy về `/login` | Backend không gọi được Portal (`logs backend`); sai `PORTAL_URL`/`PORTAL_HOST`; Quỹ không cùng tên miền cha với Portal |
+| Không nhận được email nhắc nợ / xác nhận | Sai `EMAIL_*`; SPF/DNS của miền gửi |
 | Lỗi CSRF (403) khi đăng nhập | `CSRF_TRUSTED_ORIGINS` thiếu/khai báo sai scheme (`https://` bắt buộc khi qua HTTPS) |
-| Webhook Casso 401 | Sai `CASSO_SECURE_KEY` (so lại trong dashboard Casso) |
-| Webhook Casso 503 | Chưa đặt `CASSO_SECURE_KEY` trong `.env.prod` |
+| Webhook Pay2S 401 | Sai `PAY2S_WEBHOOK_TOKEN` (so lại token webhook trong dashboard Pay2S) |
+| Webhook Pay2S 503 | Chưa đặt `PAY2S_WEBHOOK_TOKEN` trong `.env.prod` |
 | Vào tên miền bị 502 | backend chưa dậy — `logs backend`; đợi migrate xong |
 | Đổi `.env.prod` mà không hiệu lực | Phải `up -d` lại (recreate), không dùng `restart` |
-| Quên mật khẩu admin | Magic link qua email là đường đăng nhập chính; hoặc `createsuperuser` tài khoản mới |
+| Quên mật khẩu admin | Tạo tài khoản mới bằng `createsuperuser` (chỉ dùng cho `/admin`) |
 | Trang trắng sau deploy | Xem `logs web`; build frontend fail sẽ hiện ở bước `up -d --build` |
 
 ---
@@ -253,7 +263,7 @@ cd frontend && npm ci && npm run build    # xuất ra dist/
 
 ---
 
-## 11. Cấu trúc thư mục (bản đồ nhanh cho AI)
+## 11. Cấu trúc thư mục (bản đồ nhanh)
 
 ```
 quy-clb/
@@ -272,14 +282,14 @@ quy-clb/
 │   ├── Dockerfile, entrypoint.prod.sh, .dockerignore
 │   ├── requirements.txt, manage.py, db.sqlite3 (chỉ dev)
 │   ├── config/settings.py     <- đọc mọi biến từ env (django-environ)
-│   ├── apps/accounts/         <- User (email đăng nhập, transfer_code), LoginToken, RegistrationRequest
+│   ├── apps/accounts/         <- User (email đăng nhập, transfer_code), portal_sso.py (đăng nhập qua Portal)
 │   ├── apps/funds/            <- FeePeriod, Invoice, Expense, AuditLog, VietQR, dịch vụ
 │   ├── apps/payments/         <- BankTransaction, BankOutflow, đối soát, nhập sao kê CSV, lọc email IMAP
-│   └── apps/api/              <- REST (ninja): api.py, treasurer.py, extra.py, casso.py (webhook), tests.py
+│   └── apps/api/              <- REST (ninja): api.py, treasurer.py, extra.py, pay2s.py (webhook), tests.py
 └── frontend/
     ├── src/lib/               <- api.ts (fetch+CSRF), config.ts (clubconfig.json), format.ts
     ├── src/components/        <- ui.tsx (hệ component), Layout, TreasurerLayout, MemberPicker, CopyButton
-    └── src/pages/             <- Login/Verify/Register/Home/NotFound + treasurer/* (9 trang)
+    └── src/pages/             <- Login/Home/NotFound + treasurer/* (9 trang)
 ```
 
 Biến môi trường đầy đủ: xem `.env.prod.example` (mỗi biến đều có chú thích).
@@ -293,10 +303,10 @@ chủ đạo) rồi build lại — không cần đụng code.
 
 - [ ] `.env.prod` đã điền đủ và `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` chạy sạch
 - [ ] `/health` trả `{"status": "ok", "db": "connected"}`
-- [ ] Tạo được thủ quỹ đầu tiên (`createsuperuser`) và đăng nhập bằng mã email
+- [ ] Đăng nhập qua Portal được; tài khoản có quyền `fund:manage` vào được khu thủ quỹ
 - [ ] Email gửi đến hộp thư thật (kiểm tra logs backend không có lỗi SMTP)
 - [ ] QR chuyển khoản hiện đúng số TK + tên + số tiền + mã nội dung
-- [ ] Casso webhook trả 200 với test có chữ ký (mục 6)
+- [ ] Pay2S webhook trả 200 với test có token (mục 6)
 - [ ] HTTPS hoạt động (tunnel hoặc Caddy direct)
 - [ ] Cron backup `pg_dump` đã đặt
 - [ ] Đã xóa/đổi các mật khẩu mẫu nếu từng đưa zip cho ai đó

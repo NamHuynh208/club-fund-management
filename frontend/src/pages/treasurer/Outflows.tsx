@@ -58,7 +58,7 @@ export default function Outflows() {
     <div>
       <PageHeader
         title="Tiền chuyển đi"
-        sub="Giao dịch tiền RA khỏi tài khoản quỹ (Casso gửi về). Khoản chi nội bộ quỹ hãy ghi ở trang Khoản chi."
+        sub="Giao dịch tiền RA khỏi tài khoản quỹ (Pay2S gửi về). Khoản chi nội bộ quỹ hãy ghi ở trang Khoản chi."
       />
       <div className="mb-4">
         <StatCard label="Tổng đã chuyển đi" value={vnd(data?.total ?? 0)} hint={`${data?.items.length ?? 0} giao dịch gần nhất`} tone="warn" />
