@@ -1,5 +1,7 @@
 # Club fund management
 
+[![CI](https://github.com/NamHuynh208/club-fund-management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NamHuynh208/club-fund-management/actions/workflows/ci.yml)
+
 A web app that runs a student club's fund. The treasurer opens a collection period, every
 member gets a VietQR code with their own transfer code, and incoming bank transfers are
 matched to the right invoice automatically through a **Pay2S webhook**.
