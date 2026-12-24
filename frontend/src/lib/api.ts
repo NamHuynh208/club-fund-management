@@ -11,7 +11,7 @@ constructor(status: number, message: string) {
 }
 }
 
-export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -25,7 +25,7 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
   return res.json();
 }
 
-export const post = <T = any>(path: string, data?: unknown) =>
+export const post = <T = unknown>(path: string, data?: unknown) =>
   api<T>(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) });
 
 // Gọi một lần khi app khởi động để Django đặt cookie csrftoken

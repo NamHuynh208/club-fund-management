@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -13,8 +13,8 @@ type Detail = {
   invoices: { id: number; member: string; email: string; status: string; paid_at: string | null }[];
 };
 
-const send = (path: string, body?: unknown) =>
-  api(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+const send = <T,>(path: string, body?: unknown) =>
+  api<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export default function PeriodDetail() {
   const { id } = useParams();
@@ -27,9 +27,12 @@ export default function PeriodDetail() {
   });
 
   const [form, setForm] = useState({ name: "", amount: "", due_date: "" });
-  useEffect(() => {
-    if (data) setForm({ name: data.name, amount: String(data.amount), due_date: data.due_date });
-  }, [data?.id]);
+  // Điền form một lần khi kỳ thu tải xong; tải lại dữ liệu không ghi đè phần đang gõ.
+  const [filledId, setFilledId] = useState<number>();
+  if (data && data.id !== filledId) {
+    setFilledId(data.id);
+    setForm({ name: data.name, amount: String(data.amount), due_date: data.due_date });
+  }
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["period", id] });
@@ -64,7 +67,7 @@ export default function PeriodDetail() {
     onSuccess: refresh,
   });
   const remind = useMutation({
-    mutationFn: () => send(`/treasurer/periods/${id}/remind`),
+    mutationFn: () => send<{ sent: number; total: number }>(`/treasurer/periods/${id}/remind`),
     onSuccess: refresh,
   });
 
