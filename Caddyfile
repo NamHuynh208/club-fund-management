@@ -28,6 +28,16 @@
 		reverse_proxy backend:8000
 	}
 
+	# Bản demo công khai: chỉ là tệp tĩnh, dữ liệu mẫu nằm trong trình duyệt.
+	# connect-src 'none' để trang này không bao giờ gọi được API thật.
+	redir /demo /demo/
+	handle /demo/* {
+		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+		root * /srv
+		try_files {path} /demo/index.html
+		file_server
+	}
+
 	# Mọi đường dẫn khác: SPA React (fallback về index.html)
 	handle {
 		root * /srv

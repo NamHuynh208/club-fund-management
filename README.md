@@ -7,6 +7,10 @@ matched to the right invoice automatically through a **Pay2S webhook**.
 Built for the chess club at the University of Science, HCMC (HCMUS). The interface is in
 Vietnamese.
 
+**Try it:** [uscc-quy.namprojects.site/demo](https://uscc-quy.namprojects.site/demo). No account
+needed: it is this interface on made-up data that stays in your browser. Switch between member
+and treasurer at the top.
+
 ## Features
 
 **Members** see what they owe with a VietQR code (exact amount and personal transfer code),
@@ -37,6 +41,9 @@ docker compose up -d                        # database, backend, Mailpit
 cd frontend && npm install && npm run dev   # http://quy.localtest.me:5173
 ```
 
+To work on the demo, run `npm run dev -- --mode demo` and open http://localhost:5173/demo/; it
+needs no backend. Its data and rules are in `frontend/demo/data.ts`.
+
 Signing in needs the club Portal running on port 3000; set the `PORTAL_*` variables from
 `.env.example`. Emails sent in development show up at http://localhost:8025.
 
@@ -47,7 +54,8 @@ For production (Docker Compose, Caddy, Cloudflare Tunnel), see [DEPLOY.md](DEPLO
 
 ```bash
 docker compose run --rm backend python manage.py test apps   # 34 tests
-cd frontend && npm run build                                  # typecheck and build
+cd frontend && npm run build                                  # typecheck, build, and build /demo
+npm test                                                      # demo data and its isolation
 ```
 
 ## Built with

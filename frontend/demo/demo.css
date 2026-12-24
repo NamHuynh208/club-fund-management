@@ -1,0 +1,5 @@
+/* Chỉ cho bản demo: trên điện thoại, bảng rộng cuộn trong khung của nó thay vì đẩy cả trang sang ngang. */
+main .grid > * { min-width: 0; }
+div:has(> table.tbl) { overflow-x: auto; }
+/* Mục đang mở ở thanh bên không khai màu chữ nên lấy màu liên kết, chìm vào nền xanh đậm. */
+aside nav a[aria-current="page"] { color: #fff; }
